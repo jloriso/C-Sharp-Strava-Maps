@@ -81,13 +81,21 @@ The first argument is the activity folder. Later arguments can include a CSV pat
 in any position; the other positional values set heatmap, line-map, and weekly
 mileage output paths, in that order. Use `--config path/to/other.json` to load a
 configuration file from another location. Positional arguments override values
-from the config file.
+from the config file. Use `--no-cache` to ignore the parsed-activity cache for one run.
 
 Use `./run.sh` on Linux or `run.bat` on Windows to start the application. Both
 scripts build the client pages only when their inputs have changed.
 
 The app writes the three generated content pages to their configured paths and
-serves those pages plus the Maps page locally. Open the root URL printed by the
+serves those pages plus the Maps page locally. The heatmap and line-map pages are
+small shells that fetch their activity data from a sibling `<page>.data.json` file
+(written next to the HTML), so the map appears immediately and fills in when the
+data arrives.
+
+Activity files are parsed in parallel, and the parsed results are cached in
+`<heatmap output folder>/.cache/parsed-activities.bin`. Later runs re-parse only
+files that are new or whose size or modification time has changed. Delete the
+cache file, or pass `--no-cache`, to force a full re-parse. Open the root URL printed by the
 program (for example, `http://localhost:<port>/`). Serving over HTTP is needed for
 map tiles; browser requests from `file://` pages do not include the expected
 Referer header.
@@ -104,6 +112,7 @@ The configuration fields are:
 | `OutputLineMapHtml` | Line-map output path. |
 | `OutputWeeklyMileageHtml` | Weekly mileage output path. |
 | `CartoApiKey` | Optional CARTO tile API key. |
+| `CacheFile` | Optional parsed-activity cache path; defaults to `.cache/parsed-activities.bin` beside the heatmap output. |
 
 Output paths default to `heatmaps/standard_heatmap.html`, `heatmaps/linemap.html`,
 and `heatmaps/weekly_mileage.html`. The local server routes each generated page by
@@ -129,12 +138,13 @@ revealed in the timeline and its route bounds intersect the current map bounds.
 ```text
 GpxWorldMap.sln                             # solution containing every project below
 Directory.Build.props                       # shared target framework / nullable settings
-Web.App/Program.cs                          # entry point: input processing, data building, page routing
+Web.App/Program.cs                          # entry point: config, page shells, routing
 Api.Config/                                 # config models and CLI/config loading
-Api.FileReader/FileTypeReaders/             # CSV, GPX, TCX, FIT, and gzip readers
+Api.FileReader/                             # parallel cached file loading; CSV/GPX/TCX/FIT/gzip readers
 Api.Models/                                 # activity metadata, tracks, parsed geometry
-Api.Shared/                                 # activity IDs, categories, distance, locations
-Web.Rendering/                              # HTML template loader and map rendering helpers
+Api.Processing/                             # CSV join, track assembly, and all page data builders
+Api.Shared/                                 # activity IDs, categories, distance
+Web.Rendering/                              # HTML template loader and page data builder
 Web.Server/                                 # local HTTP server and browser launch
 Web.App/package.json, tsconfig.json         # frontend (TypeScript + Vite) build
 Web.App/vite.config.ts                      # shared Vite config (single-file HTML output)
@@ -142,17 +152,19 @@ Web.App/scripts/build-pages.mjs             # builds each page into Web.App/dist
 Web.App/Index/                              # root shell page with one app navigation
 Web.App/Features/Shared/                    # shared TS types, page-data reader, iframe messages
 Web.App/Features/Controls/<Name>/           # one folder per control (<Name>Control.ts + .css)
-Web.App/Features/Charts/WeeklyMileage/      # mileage aggregation, chart builder, page
+Web.App/Features/Charts/WeeklyMileage/      # mileage chart builder and page
 Web.App/Features/Maps/Shared/               # base map setup and shared map settings
-Web.App/Features/Maps/Heatmap/              # chronological heatmap data and page
-Web.App/Features/Maps/Linemap/              # chronological route data and page
+Web.App/Features/Maps/Heatmap/              # chronological heatmap page
+Web.App/Features/Maps/Linemap/              # chronological route page
 Web.App/Features/Maps/MapSwitcher/          # map toggle wrapper page
-Web.App/Features/Activities/ActivityFeed/   # paged per-activity feed data and page
+Web.App/Features/Activities/ActivityFeed/   # paged per-activity feed page
 Web.App/Features/Activities/Shared/         # activity card + route map shared by the feed and details dialog
 ```
 
-Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`. The C#
-builder only serializes data into the page's
+Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`. All
+activity computation happens in `Api.Processing` (`ActivityIngestion`, then
+`SiteDataBuilder`, which runs the `*DataBuilder`s concurrently and returns finished
+JSON). The web-side C# builder only serializes settings and that data into the page's
 `<script id="page-data" type="application/json">{{PAGE_DATA_JSON}}</script>` block
 (via `PageDataBuilder`); all markup and behavior live in TypeScript. Controls are
 typed modules that pages import, e.g. `addBookmarkControl(map, locations, ...)`.
@@ -174,10 +186,14 @@ the npm step.
 
 ### Tuning
 
-- Edit the preset views in `Api.Shared/DefaultLocations.cs`.
-- Change heatmap rounding and weight clipping in `HeatmapDataBuilder.Build(...)`.
-- Change line-map grid size and frequency tiers in `LineMapDataBuilder.cs`.
+- Edit the preset "Jump to" views in
+  `Web.App/Features/Controls/Bookmark/bookmarks.json` (the first one is where maps
+  load into). `BookmarkStore` loads and saves this file.
+- Change heatmap rounding and weight clipping in
+  `Api.Processing/Heatmap/HeatmapDataBuilder.cs`.
+- Change line-map grid size and frequency tiers in
+  `Api.Processing/Linemap/LineMapDataBuilder.cs`.
 - Change the mileage chart window and navigation step in
   `Web.App/Features/Charts/WeeklyMileage/weeklymileage.ts`.
 - Change the activity feed page size and route simplification tolerance in
-  `ActivityFeedDataBuilder.cs`.
+  `Api.Processing/ActivityFeed/ActivityFeedDataBuilder.cs`.
