@@ -51,6 +51,12 @@ export interface BookmarksChangedMessage {
   locations: MapLocation[];
 }
 
+/** Map page -> MapSwitcher: bookmark persistence has started or completed. */
+export interface BookmarksSaveStateMessage {
+  type: 'gpxworldmap-bookmarks-save-state';
+  state: 'saving' | 'saved' | 'failed';
+}
+
 /** Parent -> map page: replace the page's bookmark list with the current shared list. */
 export interface SetBookmarksMessage {
   type: 'gpxworldmap-set-bookmarks';
@@ -81,6 +87,7 @@ export type MapPageMessage =
   | BaseLayerMessage
   | MapEditorControlMessage
   | BookmarksChangedMessage
+  | BookmarksSaveStateMessage
   | SetBookmarksMessage
   | MapStateAppliedMessage;
 
@@ -101,6 +108,10 @@ export function postEditorControlToFrame(frame: HTMLIFrameElement, control: MapE
 
 export function postBookmarksToParent(locations: MapLocation[]): void {
   postToParent({ type: 'gpxworldmap-bookmarks-changed', locations });
+}
+
+export function postBookmarkSaveStateToParent(state: BookmarksSaveStateMessage['state']): void {
+  postToParent({ type: 'gpxworldmap-bookmarks-save-state', state });
 }
 
 export function postBookmarksToFrame(frame: HTMLIFrameElement, locations: MapLocation[]): void {

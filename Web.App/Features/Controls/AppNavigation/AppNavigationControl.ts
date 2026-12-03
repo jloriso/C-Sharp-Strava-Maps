@@ -6,6 +6,20 @@ export interface NavigationLink {
   href: string;
 }
 
+interface BookmarkSaveStateMessage {
+  type: 'gpxworldmap-bookmarks-save-state';
+  state: 'saving' | 'saved' | 'failed';
+}
+
+function isBookmarkSaveStateMessage(value: unknown): value is BookmarkSaveStateMessage {
+  return typeof value === 'object'
+    && value !== null
+    && 'type' in value
+    && value.type === 'gpxworldmap-bookmarks-save-state'
+    && 'state' in value
+    && (value.state === 'saving' || value.state === 'saved' || value.state === 'failed');
+}
+
 /** Top-level nav bar that loads each page into the shared content iframe. */
 export function createAppNavigation(
   navigation: HTMLElement,
@@ -13,6 +27,8 @@ export function createAppNavigation(
   links: NavigationLink[],
   initialPage: string,
 ): void {
+  let bookmarkSavePending = false;
+  let queuedNavigation: NavigationLink | undefined;
   const anchors = links.map(link => {
     const anchor = document.createElement('a');
     anchor.className = 'nav-link';
@@ -20,11 +36,30 @@ export function createAppNavigation(
     anchor.textContent = link.label;
     anchor.addEventListener('click', event => {
       event.preventDefault();
+      if (bookmarkSavePending) {
+        queuedNavigation = link;
+        return;
+      }
       showPage(link);
     });
     return anchor;
   });
   navigation.append(...anchors);
+
+  window.addEventListener('message', (event: MessageEvent<unknown>) => {
+    if (event.origin !== window.location.origin || event.source !== pageFrame.contentWindow
+      || !isBookmarkSaveStateMessage(event.data)) return;
+
+    if (event.data.state === 'saving') {
+      bookmarkSavePending = true;
+      return;
+    }
+
+    bookmarkSavePending = false;
+    const destination = queuedNavigation;
+    queuedNavigation = undefined;
+    if (event.data.state === 'saved' && destination) showPage(destination);
+  });
 
   function showPage(link: NavigationLink): void {
     links.forEach((candidate, i) => {

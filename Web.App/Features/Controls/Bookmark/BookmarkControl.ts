@@ -8,6 +8,7 @@ const matchTolerancePx = 2;
 export interface BookmarkControlOptions {
   editable?: boolean;
   onLocationsChanged?: (locations: MapLocation[]) => void;
+  onSaveStateChanged?: (state: 'saving' | 'saved' | 'failed') => void;
 }
 
 export interface BookmarkControl {
@@ -122,11 +123,10 @@ export function addBookmarkControl(
       button.disabled = saveInProgress || isLoading;
       button.addEventListener('click', () => map.setView([location.lat, location.lon], location.zoom));
       buttons.set(location, button);
-      row.append(button);
 
       if (options.editable) {
-        const actions = document.createElement('div');
-        actions.className = 'bookmark-actions';
+        const reorderActions = document.createElement('div');
+        reorderActions.className = 'bookmark-reorder-actions';
 
         const moveUpButton = document.createElement('button');
         moveUpButton.type = 'button';
@@ -155,8 +155,10 @@ export function addBookmarkControl(
         removeButton.addEventListener('click', () => {
           void saveLocations(currentLocations.filter((_, locationIndex) => locationIndex !== index));
         });
-        actions.append(moveUpButton, moveDownButton, removeButton);
-        row.append(actions);
+        reorderActions.append(moveUpButton, moveDownButton);
+        row.append(reorderActions, button, removeButton);
+      } else {
+        row.append(button);
       }
 
       list.append(row);
@@ -220,6 +222,7 @@ export function addBookmarkControl(
     const status = saveStatus;
     if (!options.editable || !status || isLoading || saveInProgress) return;
     saveInProgress = true;
+    options.onSaveStateChanged?.('saving');
     status.textContent = 'Saving…';
     status.classList.remove('is-error');
     const previousLocations = currentLocations.slice();
@@ -227,6 +230,7 @@ export function addBookmarkControl(
     options.onLocationsChanged?.(currentLocations.slice());
     renderButtons();
 
+    let saved = false;
     try {
       const response = await fetch('/api/bookmarks', {
         method: 'PUT',
@@ -241,6 +245,7 @@ export function addBookmarkControl(
         throw new Error(detail);
       }
 
+      saved = true;
       status.textContent = 'Bookmarks saved.';
     } catch (error) {
       console.error('Could not save bookmarks.', error);
@@ -253,6 +258,7 @@ export function addBookmarkControl(
     } finally {
       saveInProgress = false;
       renderButtons();
+      options.onSaveStateChanged?.(saved ? 'saved' : 'failed');
     }
   }
 

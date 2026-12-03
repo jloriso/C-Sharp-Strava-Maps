@@ -4,7 +4,7 @@ import { addActivityTypeControl } from '../../Controls/ActivityType/ActivityType
 import { addBookmarkControl } from '../../Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../Controls/Home/HomeControl';
 import { createTimelineControl } from '../../Controls/Timeline/TimelineControl';
-import { postBookmarksToParent } from '../../Shared/messages';
+import { postBookmarkSaveStateToParent, postBookmarksToParent } from '../../Shared/messages';
 import { readPageData } from '../../Shared/pageData';
 import { getElement } from '../../Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
@@ -47,6 +47,7 @@ const { map, baseLayerControl } = createBaseMap(settings);
 const bookmarks = addBookmarkControl(map, settings.locations, {
   editable: isEditor,
   onLocationsChanged: postBookmarksToParent,
+  onSaveStateChanged: postBookmarkSaveStateToParent,
 });
 listenForEditorControl(bookmarks);
 addHomeControl(map, settings.homeUrl);

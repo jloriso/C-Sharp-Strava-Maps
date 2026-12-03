@@ -1,11 +1,11 @@
 .bookmark-buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .bookmark-entry { display: flex; gap: 4px; }
-.bookmark-actions { display: flex; gap: 3px; }
+.bookmark-reorder-actions { display: flex; flex: 0 0 auto; gap: 3px; }
 .bookmark-btn {
     font: 13px sans-serif; padding: 4px 10px; border: 1px solid #ccc; border-radius: 4px;
     background: #f7f7f7; cursor: pointer; text-align: left;
 }
-.bookmark-entry .bookmark-btn { flex: 1; }
+.bookmark-entry .bookmark-btn { flex: 1; min-width: max-content; }
 .bookmark-btn:hover { background: #ececec; }
 .bookmark-btn.active { background: #3388ff; border-color: #3388ff; color: white; }
 .bookmark-add-btn, .bookmark-remove-btn, .bookmark-move-btn {

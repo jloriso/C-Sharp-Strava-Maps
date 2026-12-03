@@ -41,8 +41,10 @@ const mapTitles: Record<MapKind, string> = { heatmap: 'Heatmap', linemap: 'Line 
 const state: Omit<SetMapStateMessage, 'type' | 'requestId'> =
   { count: 0, date: null, center: null, zoom: null, hiddenTypes: [], baseLayer: null };
 const frames = new Map<MapKind, MapFrame>();
+const pendingBookmarkSaves = new Set<MapFrame>();
 let selectedEditorControl: MapEditorControlId = 'bookmark';
 let currentBookmarks: MapLocation[] | null = null;
+let bookmarkSaveFailed = false;
 let activeKind: MapKind = 'linemap';
 let targetKind: MapKind | null = null;
 let requestId = 0;
@@ -105,6 +107,27 @@ function selectEditorControl(control: MapEditorControlId): void {
   }
 }
 
+function updateBookmarkSaveState(frame: MapFrame, state: 'saving' | 'saved' | 'failed'): void {
+  if (state === 'saving') {
+    pendingBookmarkSaves.add(frame);
+  } else {
+    if (!pendingBookmarkSaves.delete(frame)) return;
+    bookmarkSaveFailed ||= state === 'failed';
+  }
+
+  const reportedState = pendingBookmarkSaves.size > 0
+    ? 'saving'
+    : bookmarkSaveFailed ? 'failed' : 'saved';
+  if (pendingBookmarkSaves.size === 0) bookmarkSaveFailed = false;
+
+  if (window.parent !== window.top) {
+    window.parent.postMessage({
+      type: 'gpxworldmap-bookmarks-save-state',
+      state: reportedState,
+    }, window.location.origin);
+  }
+}
+
 function reveal(kind: MapKind): void {
   if (targetKind !== kind) return;
   clearTimeout(revealTimer);
@@ -138,6 +161,11 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
       currentBookmarks = message.locations;
       for (const mapFrame of frames.values()) {
         if (mapFrame.ready) postBookmarksToFrame(mapFrame.iframe, currentBookmarks);
+      }
+      return;
+    case 'gpxworldmap-bookmarks-save-state':
+      if (document.body.classList.contains('map-editor')) {
+        updateBookmarkSaveState(frame, message.state);
       }
       return;
   }
