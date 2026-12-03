@@ -1,6 +1,6 @@
 import './BookmarkControl.css';
 import '../../Shared/legend.css';
-import type { MapLocation } from '../../Shared/types';
+import { isMapLocationList, type MapLocation } from '../../Shared/types';
 
 /** Max distance in screen pixels between the map center and a location for it to count as "at" it. */
 const matchTolerancePx = 2;
@@ -25,6 +25,8 @@ export function addBookmarkControl(
 ): BookmarkControl {
   let currentLocations = locations.slice();
   let saveInProgress = false;
+  let isLoading = true;
+  let receivedExternalLocationsDuringLoad = false;
   let buttonList: HTMLElement | undefined;
   let saveStatus: HTMLElement | undefined;
   let addButton: HTMLButtonElement | undefined;
@@ -69,6 +71,7 @@ export function addBookmarkControl(
       saveStatus.className = 'bookmark-save-status';
       saveStatus.setAttribute('role', 'status');
       saveStatus.setAttribute('aria-live', 'polite');
+      saveStatus.textContent = 'Loading bookmarks…';
       container.append(addButton, saveStatus);
     }
 
@@ -82,11 +85,12 @@ export function addBookmarkControl(
   map.on('dragstart', () => buttons.forEach(button => button.classList.remove('active')));
   map.on('moveend', updateHighlight);
   updateHighlight();
+  void loadLocations();
 
   function renderButtons(): void {
     const list = buttonList;
     if (!list) return;
-    if (addButton) addButton.disabled = saveInProgress;
+    if (addButton) addButton.disabled = saveInProgress || isLoading;
     buttons.clear();
     list.replaceChildren();
 
@@ -106,7 +110,7 @@ export function addBookmarkControl(
       button.type = 'button';
       button.className = 'bookmark-btn';
       button.textContent = location.name;
-      button.disabled = saveInProgress;
+      button.disabled = saveInProgress || isLoading;
       button.addEventListener('click', () => map.setView([location.lat, location.lon], location.zoom));
       buttons.set(location, button);
       row.append(button);
@@ -117,7 +121,7 @@ export function addBookmarkControl(
         removeButton.className = 'bookmark-remove-btn';
         removeButton.textContent = 'Remove';
         removeButton.setAttribute('aria-label', `Remove bookmark ${location.name}`);
-        removeButton.disabled = saveInProgress;
+        removeButton.disabled = saveInProgress || isLoading;
         removeButton.addEventListener('click', () => {
           void saveLocations(currentLocations.filter((_, locationIndex) => locationIndex !== index));
         });
@@ -129,16 +133,50 @@ export function addBookmarkControl(
   }
 
   function setLocations(nextLocations: MapLocation[]): void {
+    if (isLoading) receivedExternalLocationsDuringLoad = true;
     currentLocations = nextLocations.slice();
     renderButtons();
     updateHighlight();
   }
 
+  async function loadLocations(): Promise<void> {
+    try {
+      const response = await fetch('/api/bookmarks');
+      if (!response.ok) throw new Error(`Request failed (${response.status}).`);
+      const savedLocations: unknown = await response.json();
+      if (!isMapLocationList(savedLocations)) throw new Error('The saved bookmark list is invalid.');
+
+      if (!receivedExternalLocationsDuringLoad) {
+        setLocations(savedLocations);
+        options.onLocationsChanged?.(currentLocations.slice());
+      }
+      if (saveStatus) {
+        saveStatus.textContent = '';
+        saveStatus.classList.remove('is-error');
+      }
+    } catch (error) {
+      console.error('Could not load bookmarks.', error);
+      if (saveStatus) {
+        saveStatus.textContent = error instanceof Error
+          ? `Could not load bookmarks: ${error.message}`
+          : 'Could not load bookmarks.';
+        saveStatus.classList.add('is-error');
+      }
+    } finally {
+      isLoading = false;
+      renderButtons();
+    }
+  }
+
   async function saveLocations(nextLocations: MapLocation[]): Promise<void> {
     const status = saveStatus;
-    if (!options.editable || !status || saveInProgress) return;
+    if (!options.editable || !status || isLoading || saveInProgress) return;
     saveInProgress = true;
     status.textContent = 'Saving…';
+    status.classList.remove('is-error');
+    const previousLocations = currentLocations.slice();
+    setLocations(nextLocations);
+    options.onLocationsChanged?.(currentLocations.slice());
     renderButtons();
 
     try {
@@ -146,6 +184,7 @@ export function addBookmarkControl(
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(nextLocations),
+        keepalive: true,
       });
       if (!response.ok) {
         const body: unknown = await response.json();
@@ -154,12 +193,11 @@ export function addBookmarkControl(
         throw new Error(detail);
       }
 
-      setLocations(nextLocations);
       status.textContent = 'Bookmarks saved.';
-      status.classList.remove('is-error');
-      options.onLocationsChanged?.(currentLocations.slice());
     } catch (error) {
       console.error('Could not save bookmarks.', error);
+      setLocations(previousLocations);
+      options.onLocationsChanged?.(currentLocations.slice());
       status.textContent = error instanceof Error
         ? `Could not save bookmarks: ${error.message}`
         : 'Could not save bookmarks.';

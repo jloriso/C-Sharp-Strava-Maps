@@ -19,14 +19,17 @@ namespace Web.App.Features.Controls.Bookmark
             if (!string.Equals(context.Request.Url?.AbsolutePath, RequestPath, StringComparison.Ordinal))
                 return false;
 
+            if (!IsSameOrigin(context))
+                return WriteError(context, HttpStatusCode.Forbidden, "Bookmark requests must come from this application.");
+
+            if (string.Equals(context.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
+                return WriteJson(context, HttpStatusCode.OK, BookmarkStore.Serialize(BookmarkStore.Load()));
+
             if (!string.Equals(context.Request.HttpMethod, "PUT", StringComparison.OrdinalIgnoreCase))
             {
-                context.Response.Headers["Allow"] = "PUT";
-                return WriteError(context, HttpStatusCode.MethodNotAllowed, "Use PUT to update bookmarks.");
+                context.Response.Headers["Allow"] = "GET, PUT";
+                return WriteError(context, HttpStatusCode.MethodNotAllowed, "Use GET or PUT for bookmarks.");
             }
-
-            if (!IsSameOrigin(context))
-                return WriteError(context, HttpStatusCode.Forbidden, "Bookmark updates must come from this application.");
 
             if (context.Request.ContentLength64 > MaximumRequestCharacters)
                 return WriteError(context, HttpStatusCode.RequestEntityTooLarge, "Bookmark data is too large.");
@@ -130,7 +133,12 @@ namespace Web.App.Features.Controls.Bookmark
 
         private static bool WriteError(HttpListenerContext context, HttpStatusCode statusCode, string message)
         {
-            byte[] body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { error = message }));
+            return WriteJson(context, statusCode, JsonSerializer.Serialize(new { error = message }));
+        }
+
+        private static bool WriteJson(HttpListenerContext context, HttpStatusCode statusCode, string json)
+        {
+            byte[] body = Encoding.UTF8.GetBytes(json);
             context.Response.StatusCode = (int)statusCode;
             context.Response.ContentType = "application/json; charset=utf-8";
             context.Response.ContentLength64 = body.Length;
