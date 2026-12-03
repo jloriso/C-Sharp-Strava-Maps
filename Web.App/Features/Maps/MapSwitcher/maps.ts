@@ -94,10 +94,14 @@ function selectMap(kind: MapKind): void {
 }
 
 function syncTarget(frame: MapFrame): void {
-  requestId++;
-  postToFrame(frame.iframe, { type: 'gpxworldmap-set-map-state', requestId, ...state });
+  postCurrentMapState(frame);
   clearTimeout(revealTimer);
   revealTimer = setTimeout(() => reveal(frame.kind), revealTimeoutMs);
+}
+
+function postCurrentMapState(frame: MapFrame): void {
+  requestId++;
+  postToFrame(frame.iframe, { type: 'gpxworldmap-set-map-state', requestId, ...state });
 }
 
 function selectEditorControl(control: MapEditorControlId): void {
@@ -149,18 +153,31 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
         postEditorControlToFrame(frame.iframe, selectedEditorControl);
         if (currentBookmarks) postBookmarksToFrame(frame.iframe, currentBookmarks);
       }
-      if (frame.kind === activeKind) finishLoading();
+      if (frame.kind === activeKind) {
+        if (state.center) postCurrentMapState(frame);
+        finishLoading();
+      }
       if (frame.kind === targetKind) syncTarget(frame);
       return;
     case 'gpxworldmap-map-state-applied':
       if (frame.kind === targetKind && message.requestId === requestId) reveal(frame.kind);
       return;
     case 'gpxworldmap-bookmarks-changed':
-      if (!document.body.classList.contains('map-editor')
-        || !isMapLocationList(message.locations)) return;
+      if (!isMapLocationList(message.locations)) return;
+      if (currentBookmarks === null && state.center === null) {
+        const firstBookmark = message.locations[0];
+        if (firstBookmark) {
+          state.center = { lat: firstBookmark.lat, lng: firstBookmark.lon };
+          state.zoom = firstBookmark.zoom;
+          const activeFrame = frames.get(activeKind);
+          if (activeFrame?.ready) postCurrentMapState(activeFrame);
+        }
+      }
       currentBookmarks = message.locations;
-      for (const mapFrame of frames.values()) {
-        if (mapFrame.ready) postBookmarksToFrame(mapFrame.iframe, currentBookmarks);
+      if (document.body.classList.contains('map-editor')) {
+        for (const mapFrame of frames.values()) {
+          if (mapFrame.ready) postBookmarksToFrame(mapFrame.iframe, currentBookmarks);
+        }
       }
       return;
     case 'gpxworldmap-bookmarks-save-state':
