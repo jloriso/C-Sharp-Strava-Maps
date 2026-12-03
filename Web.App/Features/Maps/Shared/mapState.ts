@@ -1,10 +1,27 @@
 import { isBaseLayerId } from '../../Shared/types';
-import { isEmbedded, isValidLatLng, postToParent, type SetMapStateMessage } from '../../Shared/messages';
+import {
+  isEmbedded,
+  isValidLatLng,
+  postToParent,
+  type MapPageMessage,
+  type SetMapStateMessage,
+} from '../../Shared/messages';
 import type { BaseLayerControl } from './baseMap';
 import type { ActivityTypeControl } from '../../Controls/ActivityType/ActivityTypeControl';
 import type { TimelineControl } from '../../Controls/Timeline/TimelineControl';
 
 const tileLoadTimeoutMs = 2000;
+
+/** Applies editor control selection messages from the MapSwitcher page. */
+export function listenForEditorControl(): void {
+  if (!isEmbedded()) return;
+
+  window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    if (event.data?.type !== 'gpxworldmap-editor-control') return;
+    document.body.classList.toggle('show-bookmark-control', event.data.control === 'bookmark');
+  });
+}
 
 /**
  * Connects a map page to the MapSwitcher parent: reports view changes, applies the state

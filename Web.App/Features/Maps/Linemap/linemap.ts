@@ -9,7 +9,7 @@ import { readPageData } from '../../Shared/pageData';
 import { getElement, toTypeColorLookup } from '../../Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
-import { listenForMapState } from '../Shared/mapState';
+import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
 
 interface RouteProperties {
   minCount: number;
@@ -50,6 +50,7 @@ interface LineMapData {
 
 const { dataUrl, activityDetailsUrl, settings } = readPageData<LineMapPageData>();
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
+listenForEditorControl();
 const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
 const editorActivityLayerGroup = L.featureGroup();

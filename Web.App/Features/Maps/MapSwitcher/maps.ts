@@ -1,6 +1,10 @@
 import './maps.css';
 import { createMapTypeControl } from '../../Controls/MapType/MapTypeControl';
-import { isValidLatLng, postToFrame, type MapPageMessage, type SetMapStateMessage } from '../../Shared/messages';
+import { createEditorControl } from '../../EditorControls/EditorControl';
+import {
+  isValidLatLng, postEditorControlToFrame, postToFrame,
+  type MapEditorControlId, type MapPageMessage, type SetMapStateMessage,
+} from '../../Shared/messages';
 import { readPageData } from '../../Shared/pageData';
 import { getElement, isBaseLayerId, type MapKind } from '../../Shared/types';
 
@@ -31,6 +35,7 @@ const mapTitles: Record<MapKind, string> = { heatmap: 'Heatmap', linemap: 'Line 
 const state: Omit<SetMapStateMessage, 'type' | 'requestId'> =
   { count: 0, date: null, center: null, zoom: null, hiddenTypes: [], baseLayer: null };
 const frames = new Map<MapKind, MapFrame>();
+let selectedEditorControl: MapEditorControlId = 'bookmark';
 let activeKind: MapKind = 'linemap';
 let targetKind: MapKind | null = null;
 let requestId = 0;
@@ -86,6 +91,13 @@ function syncTarget(frame: MapFrame): void {
   revealTimer = setTimeout(() => reveal(frame.kind), revealTimeoutMs);
 }
 
+function selectEditorControl(control: MapEditorControlId): void {
+  selectedEditorControl = control;
+  for (const frame of frames.values()) {
+    if (frame.ready) postEditorControlToFrame(frame.iframe, selectedEditorControl);
+  }
+}
+
 function reveal(kind: MapKind): void {
   if (targetKind !== kind) return;
   clearTimeout(revealTimer);
@@ -103,6 +115,9 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
   switch (message.type) {
     case 'gpxworldmap-map-ready':
       frame.ready = true;
+      if (document.body.classList.contains('map-editor')) {
+        postEditorControlToFrame(frame.iframe, selectedEditorControl);
+      }
       if (frame.kind === activeKind) finishLoading();
       if (frame.kind === targetKind) syncTarget(frame);
       return;
@@ -134,4 +149,7 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
 });
 
 const mapTypeControl = createMapTypeControl(stage, activeKind, selectMap);
+if (document.body.classList.contains('map-editor')) {
+  createEditorControl(stage, selectedEditorControl, selectEditorControl);
+}
 createFrame(activeKind, true);

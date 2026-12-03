@@ -37,6 +37,14 @@ export interface BaseLayerMessage {
   baseLayer: BaseLayerId;
 }
 
+export type MapEditorControlId = 'bookmark';
+
+/** Parent -> map page: selects which existing control is shown for editing. */
+export interface MapEditorControlMessage {
+  type: 'gpxworldmap-editor-control';
+  control: MapEditorControlId;
+}
+
 /** Map page -> parent: a SetMapStateMessage has been applied and the map has rendered it. */
 export interface MapStateAppliedMessage {
   type: 'gpxworldmap-map-state-applied';
@@ -59,6 +67,7 @@ export type MapPageMessage =
   | MapViewMessage
   | ActivityTypesMessage
   | BaseLayerMessage
+  | MapEditorControlMessage
   | MapStateAppliedMessage;
 
 export const isEmbedded = (): boolean => window.self !== window.top;
@@ -68,6 +77,11 @@ export function postToParent(message: MapPageMessage): void {
 }
 
 export function postToFrame(frame: HTMLIFrameElement, message: SetMapStateMessage): void {
+  frame.contentWindow?.postMessage(message, window.location.origin);
+}
+
+export function postEditorControlToFrame(frame: HTMLIFrameElement, control: MapEditorControlId): void {
+  const message: MapEditorControlMessage = { type: 'gpxworldmap-editor-control', control };
   frame.contentWindow?.postMessage(message, window.location.origin);
 }
 

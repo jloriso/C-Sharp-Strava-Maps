@@ -8,7 +8,7 @@ import { readPageData } from '../../Shared/pageData';
 import { getElement } from '../../Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
-import { listenForMapState } from '../Shared/mapState';
+import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
 
 type HeatPoint = HeatLatLngTuple;
 
@@ -41,6 +41,7 @@ const heatOptions: HeatMapOptions = {
 
 const { dataUrl, settings } = readPageData<HeatmapPageData>();
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
+listenForEditorControl();
 const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
 addBookmarkControl(map, settings.locations);
