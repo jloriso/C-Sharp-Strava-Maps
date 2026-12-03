@@ -1,0 +1,38 @@
+import './EditorControl.css';
+import '../Shared/legend.css';
+import type { MapEditorControlId } from '../Shared/messages';
+
+const controls: { id: MapEditorControlId; label: string }[] = [
+  { id: 'bookmark', label: 'Bookmark' },
+];
+
+/** Dropdown for selecting which map control to edit. */
+export function createEditorControl(
+  parent: HTMLElement,
+  selectedControl: MapEditorControlId,
+  onSelect: (control: MapEditorControlId) => void,
+): void {
+  const container = document.createElement('label');
+  container.className = 'legend editor-control';
+
+  const title = document.createElement('span');
+  title.textContent = 'Edit control';
+
+  const select = document.createElement('select');
+  select.className = 'editor-control-select';
+  select.setAttribute('aria-label', 'Control to edit');
+  for (const control of controls) {
+    const option = document.createElement('option');
+    option.value = control.id;
+    option.textContent = control.label;
+    select.append(option);
+  }
+  select.value = selectedControl;
+  select.addEventListener('change', () => {
+    const selected = controls.find(control => control.id === select.value);
+    if (selected) onSelect(selected.id);
+  });
+
+  container.append(title, select);
+  parent.append(container);
+}
