@@ -84,7 +84,11 @@ configuration file from another location. Positional arguments override values
 from the config file. Use `--no-cache` to ignore the parsed-activity cache for one run.
 
 Use `./run.sh` on Linux or `run.bat` on Windows to start the application. Both
-scripts build the client pages only when their inputs have changed.
+scripts show the reload menu after the server prints its startup URL and stop
+prompt. Styling, TypeScript,
+and HTML are bundled together, so any frontend reload rebuilds that bundle; refresh
+the browser page to see the changes. Frontend pages are reloaded from the rebuilt
+templates without restarting the server. Rebuilding C# or reloading all restarts it.
 
 The app writes the three generated content pages to their configured paths and
 serves those pages plus the Maps page locally. The heatmap and line-map pages are
