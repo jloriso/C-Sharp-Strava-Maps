@@ -22,6 +22,7 @@ const revealTimeoutMs = 5000;
 const loadingTimeoutMs = 15000;
 
 const data = readPageData<MapSwitcherPageData>();
+document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
 const stage = getElement('map-stage');
 const mapUrls: Record<MapKind, string> = { heatmap: data.heatmapHref, linemap: data.linemapHref };
 const mapTitles: Record<MapKind, string> = { heatmap: 'Heatmap', linemap: 'Line Map' };

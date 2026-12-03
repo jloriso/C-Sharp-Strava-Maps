@@ -12,8 +12,8 @@ const tileLoadTimeoutMs = 2000;
  */
 export function listenForMapState(
   map: L.Map,
-  timeline: TimelineControl,
-  activityTypes: ActivityTypeControl,
+  timeline: TimelineControl | undefined,
+  activityTypes: ActivityTypeControl | undefined,
   baseLayer: BaseLayerControl,
 ): void {
   if (!isEmbedded()) return;
@@ -34,8 +34,8 @@ export function listenForMapState(
       map.setView([message.center.lat, message.center.lng], zoom, { animate: false });
     }
     if (isBaseLayerId(message.baseLayer)) baseLayer.setSelected(message.baseLayer);
-    activityTypes.setHiddenTypes(Array.isArray(message.hiddenTypes) ? message.hiddenTypes : []);
-    timeline.setPosition({ count: Number(message.count) || 0, date: message.date ?? null }, false);
+    activityTypes?.setHiddenTypes(Array.isArray(message.hiddenTypes) ? message.hiddenTypes : []);
+    timeline?.setPosition({ count: Number(message.count) || 0, date: message.date ?? null }, false);
 
     void whenRendered(map).then(() =>
       postToParent({ type: 'gpxworldmap-map-state-applied', requestId: message.requestId }));

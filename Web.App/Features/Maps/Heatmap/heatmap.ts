@@ -40,6 +40,8 @@ const heatOptions: HeatMapOptions = {
 };
 
 const { dataUrl, settings } = readPageData<HeatmapPageData>();
+document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
+const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
 addBookmarkControl(map, settings.locations);
 addHomeControl(map, settings.homeUrl);
@@ -47,6 +49,19 @@ addHomeControl(map, settings.homeUrl);
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
 
 function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData): void {
+  if (isEditor) {
+    const points = [
+      ...Object.values(undatedPointsByType).flat(),
+      ...timelineActivities.flatMap(activity => activity.points),
+    ];
+    L.heatLayer(points, {
+      ...heatOptions,
+      gradient: { 0.2: '#fc4c02', 0.85: '#fc4c02' },
+    }).addTo(map);
+    listenForMapState(map, undefined, undefined, baseLayerControl);
+    return;
+  }
+
   // Layers stay on the map and hidden types get no points: leaflet.heat 0.2.0 throws if a layer
   // is removed while a redraw is pending, or if setLatLngs is called while it is off the map.
   const allTypes = new Set([...Object.keys(undatedPointsByType), ...timelineActivities.map(a => a.type)]);

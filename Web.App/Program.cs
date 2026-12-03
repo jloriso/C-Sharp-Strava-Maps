@@ -16,9 +16,9 @@ namespace Web.App
 {
     /// <summary>
     /// Loads activities and computes every page's data in Api.Processing
-    /// (ActivityIngestion / SiteDataBuilder), then wraps that data in four pages, all
-    /// served locally. A shared nav bar links Weekly Mileage, Maps, and Activities; the
-    /// two maps are reached only through the Maps page's Line Map / Heatmap toggle:
+    /// (ActivityIngestion / SiteDataBuilder), then serves the charts, maps, and activity feed
+    /// locally. A shared nav bar links Charts, Maps, Map Editor, and Activities; Maps and
+    /// Map Editor each provide a Line Map / Heatmap toggle:
     ///
     ///   - a Strava-style weekly mileage chart, filterable by Run/Bike/Other and
     ///     scrollable back through the full history (WeeklyMileageDataBuilder /
@@ -64,6 +64,8 @@ namespace Web.App
             string heatmapDataHref = Path.ChangeExtension(heatmapHref, ".data.json");
             string lineMapDataHref = Path.ChangeExtension(lineMapHref, ".data.json");
             const string mapsHref = "maps.html";
+            const string mapEditorPath = "map-editor.html";
+            const string mapEditorHref = mapEditorPath + "?editor=true";
             const string activitiesHref = "activities.html";
 
             string heatmapHtml = HeatmapHtmlBuilder.BuildHtml(heatmapDataHref, categoryColors, locations, config.CartoApiKey);
@@ -75,6 +77,8 @@ namespace Web.App
                 weeklyMileage.WeeksJs, weeklyMileage.SeriesByTypeJs, weeklyMileage.ActivitiesByWeekJs, categoryColors,
                 ActivityFeedDataBuilder.ActivityUrlTemplate, config.CartoApiKey);
             string mapsHtml = MapSwitcherHtmlBuilder.BuildHtml(heatmapHref, lineMapHref);
+            string mapEditorHtml = MapSwitcherHtmlBuilder.BuildHtml(
+                heatmapHref + "?editor=true", lineMapHref + "?editor=true");
 
             var feed = data.ActivityFeed;
             var feedPageUrls = feed.PagesJson.Select((_, i) => $"activity-feed/page-{i}.json").ToList();
@@ -83,6 +87,7 @@ namespace Web.App
             {
                 ("weeklymileage", "Charts", weeklyMileageHref),
                 ("maps", "Maps", mapsHref),
+                ("mapeditor", "Map Editor", mapEditorHref),
                 ("activities", "Activities", activitiesHref)
             }, "weeklymileage");
 
@@ -100,6 +105,7 @@ namespace Web.App
                 [lineMapHref] = linemapHtml,
                 [lineMapDataHref] = data.LineMap.DataJson,
                 [mapsHref] = mapsHtml,
+                [mapEditorPath] = mapEditorHtml,
                 [activitiesHref] = activitiesHtml,
             };
             for (int i = 0; i < feedPageUrls.Count; i++)

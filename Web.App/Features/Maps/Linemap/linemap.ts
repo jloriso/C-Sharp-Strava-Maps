@@ -49,7 +49,11 @@ interface LineMapData {
 }
 
 const { dataUrl, activityDetailsUrl, settings } = readPageData<LineMapPageData>();
+document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
+const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
+const editorActivityLayerGroup = L.featureGroup();
+const activityLayerContainer = isEditor ? editorActivityLayerGroup : map;
 const typeColors = toTypeColorLookup(settings.activityTypes);
 const sharedRenderer = L.canvas({ padding: 0.5 });
 const activityDetails = createActivityDetailsControl(activityDetailsUrl, settings.tileUrlQuery);
@@ -96,13 +100,13 @@ function addStaticLineLayers(): void {
 function syncActivityLayer(activity: LineActivity): void {
   const [south, west, north, east] = activity.bounds;
   const bounds = L.latLngBounds([south, west], [north, east]);
-  const shouldShow = visibleTypes.has(activity.type) && bounds.intersects(map.getBounds());
+  const shouldShow = (isEditor || visibleTypes.has(activity.type)) && bounds.intersects(map.getBounds());
 
   let layer = activityLayers.get(activity);
   if (shouldShow && !layer) {
     const created = L.polyline(activity.segments, {
       renderer: sharedRenderer,
-      color: typeColors[activity.type] ?? '#000000',
+      color: isEditor ? '#fc4c02' : typeColors[activity.type] ?? '#000000',
       weight: 2,
       opacity: 0.62,
       lineCap: 'round',
@@ -116,8 +120,8 @@ function syncActivityLayer(activity: LineActivity): void {
   }
 
   if (!layer) return;
-  if (shouldShow && !map.hasLayer(layer)) map.addLayer(layer);
-  else if (!shouldShow && map.hasLayer(layer)) map.removeLayer(layer);
+  if (shouldShow && !activityLayerContainer.hasLayer(layer)) activityLayerContainer.addLayer(layer);
+  else if (!shouldShow && activityLayerContainer.hasLayer(layer)) activityLayerContainer.removeLayer(layer);
 }
 
 /** "Run · 2024-05-01" plus a link that opens the activity's full details. */
@@ -141,11 +145,15 @@ function syncVisibleActivities(): void {
   timelineActivities.slice(0, visibleActivityCount).forEach(syncActivityLayer);
 }
 
+function syncAllActivities(): void {
+  [...undatedActivities, ...timelineActivities].forEach(syncActivityLayer);
+}
+
 function renderTimeline(count: number): void {
   if (count < visibleActivityCount) {
     for (const activity of timelineActivities.slice(count, visibleActivityCount)) {
       const layer = activityLayers.get(activity);
-      if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+      if (layer && activityLayerContainer.hasLayer(layer)) activityLayerContainer.removeLayer(layer);
     }
   } else {
     timelineActivities.slice(visibleActivityCount, count).forEach(syncActivityLayer);
@@ -156,6 +164,33 @@ function renderTimeline(count: number): void {
 function showActivities(data: LineMapData): void {
   ({ lineDataByType, undatedActivities, timelineActivities } = data);
   const hasTimeline = timelineActivities.length > 0;
+
+  if (isEditor) {
+    if (hasTimeline) {
+      editorActivityLayerGroup.addTo(map);
+      syncAllActivities();
+      map.on('moveend', syncAllActivities);
+    } else {
+      const features = Object.values(lineDataByType).flatMap(typeData => typeData.features);
+      const mergedData: FeatureCollection<LineString, RouteProperties> = {
+        type: 'FeatureCollection',
+        features,
+      };
+      L.geoJSON(mergedData, {
+        renderer: sharedRenderer,
+        style: feature => ({
+          color: '#fc4c02',
+          weight: feature?.properties.weight,
+          opacity: feature?.properties.opacity,
+          lineCap: 'round',
+          smoothFactor: 1.5,
+        }),
+      } as L.GeoJSONOptions<RouteProperties>).addTo(map);
+    }
+
+    listenForMapState(map, undefined, undefined, baseLayerControl);
+    return;
+  }
 
   if (hasTimeline) {
     undatedActivities.forEach(syncActivityLayer);

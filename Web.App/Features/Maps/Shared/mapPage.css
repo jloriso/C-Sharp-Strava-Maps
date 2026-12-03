@@ -7,3 +7,5 @@ html, body { height: 100%; margin: 0; display: flex; flex-direction: column; }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); font: 13px/1.4 sans-serif; pointer-events: none;
 }
 .map-data-status.is-error { color: #b00020; }
+body.map-editor .home-control,
+body.map-editor .bookmark-control { display: none !important; }
