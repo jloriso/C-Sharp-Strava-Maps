@@ -5,6 +5,7 @@ import { createActivityDetailsControl } from '../../Controls/ActivityDetails/Act
 import { addBookmarkControl } from '../../Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../Controls/Home/HomeControl';
 import { createTimelineControl } from '../../Controls/Timeline/TimelineControl';
+import { postBookmarksToParent } from '../../Shared/messages';
 import { readPageData } from '../../Shared/pageData';
 import { getElement, toTypeColorLookup } from '../../Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
@@ -50,7 +51,6 @@ interface LineMapData {
 
 const { dataUrl, activityDetailsUrl, settings } = readPageData<LineMapPageData>();
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
-listenForEditorControl();
 const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
 const editorActivityLayerGroup = L.featureGroup();
@@ -58,7 +58,11 @@ const activityLayerContainer = isEditor ? editorActivityLayerGroup : map;
 const typeColors = toTypeColorLookup(settings.activityTypes);
 const sharedRenderer = L.canvas({ padding: 0.5 });
 const activityDetails = createActivityDetailsControl(activityDetailsUrl, settings.tileUrlQuery);
-addBookmarkControl(map, settings.locations);
+const bookmarks = addBookmarkControl(map, settings.locations, {
+  editable: isEditor,
+  onLocationsChanged: postBookmarksToParent,
+});
+listenForEditorControl(bookmarks);
 addHomeControl(map, settings.homeUrl);
 
 const visibleTypes = new Set(settings.activityTypes.map(t => t.type));

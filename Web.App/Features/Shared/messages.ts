@@ -1,4 +1,4 @@
-import type { BaseLayerId, LatLng } from './types';
+import type { BaseLayerId, LatLng, MapLocation } from './types';
 
 /** Messages exchanged between the map pages and the MapSwitcher page that hosts them in iframes. */
 
@@ -45,6 +45,18 @@ export interface MapEditorControlMessage {
   control: MapEditorControlId;
 }
 
+/** Map page -> parent: bookmark data was changed and should be shared with the other map. */
+export interface BookmarksChangedMessage {
+  type: 'gpxworldmap-bookmarks-changed';
+  locations: MapLocation[];
+}
+
+/** Parent -> map page: replace the page's bookmark list with the current shared list. */
+export interface SetBookmarksMessage {
+  type: 'gpxworldmap-set-bookmarks';
+  locations: MapLocation[];
+}
+
 /** Map page -> parent: a SetMapStateMessage has been applied and the map has rendered it. */
 export interface MapStateAppliedMessage {
   type: 'gpxworldmap-map-state-applied';
@@ -68,6 +80,8 @@ export type MapPageMessage =
   | ActivityTypesMessage
   | BaseLayerMessage
   | MapEditorControlMessage
+  | BookmarksChangedMessage
+  | SetBookmarksMessage
   | MapStateAppliedMessage;
 
 export const isEmbedded = (): boolean => window.self !== window.top;
@@ -82,6 +96,15 @@ export function postToFrame(frame: HTMLIFrameElement, message: SetMapStateMessag
 
 export function postEditorControlToFrame(frame: HTMLIFrameElement, control: MapEditorControlId): void {
   const message: MapEditorControlMessage = { type: 'gpxworldmap-editor-control', control };
+  frame.contentWindow?.postMessage(message, window.location.origin);
+}
+
+export function postBookmarksToParent(locations: MapLocation[]): void {
+  postToParent({ type: 'gpxworldmap-bookmarks-changed', locations });
+}
+
+export function postBookmarksToFrame(frame: HTMLIFrameElement, locations: MapLocation[]): void {
+  const message: SetBookmarksMessage = { type: 'gpxworldmap-set-bookmarks', locations };
   frame.contentWindow?.postMessage(message, window.location.origin);
 }
 

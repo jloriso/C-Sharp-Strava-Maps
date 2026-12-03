@@ -1,12 +1,18 @@
 import './maps.css';
 import { createMapTypeControl } from '../../Controls/MapType/MapTypeControl';
-import { createEditorControl } from '../../EditorControls/EditorControl';
+import { createEditorControl } from '../../Controls/EditorControl/EditorControl';
 import {
-  isValidLatLng, postEditorControlToFrame, postToFrame,
+  isValidLatLng, postBookmarksToFrame, postEditorControlToFrame, postToFrame,
   type MapEditorControlId, type MapPageMessage, type SetMapStateMessage,
 } from '../../Shared/messages';
 import { readPageData } from '../../Shared/pageData';
-import { getElement, isBaseLayerId, type MapKind } from '../../Shared/types';
+import {
+  getElement,
+  isBaseLayerId,
+  isMapLocationList,
+  type MapKind,
+  type MapLocation,
+} from '../../Shared/types';
 
 /** Mirrors MapSwitcherHtmlBuilder.cs. */
 interface MapSwitcherPageData {
@@ -36,6 +42,7 @@ const state: Omit<SetMapStateMessage, 'type' | 'requestId'> =
   { count: 0, date: null, center: null, zoom: null, hiddenTypes: [], baseLayer: null };
 const frames = new Map<MapKind, MapFrame>();
 let selectedEditorControl: MapEditorControlId = 'bookmark';
+let currentBookmarks: MapLocation[] | null = null;
 let activeKind: MapKind = 'linemap';
 let targetKind: MapKind | null = null;
 let requestId = 0;
@@ -117,12 +124,21 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
       frame.ready = true;
       if (document.body.classList.contains('map-editor')) {
         postEditorControlToFrame(frame.iframe, selectedEditorControl);
+        if (currentBookmarks) postBookmarksToFrame(frame.iframe, currentBookmarks);
       }
       if (frame.kind === activeKind) finishLoading();
       if (frame.kind === targetKind) syncTarget(frame);
       return;
     case 'gpxworldmap-map-state-applied':
       if (frame.kind === targetKind && message.requestId === requestId) reveal(frame.kind);
+      return;
+    case 'gpxworldmap-bookmarks-changed':
+      if (!document.body.classList.contains('map-editor')
+        || !isMapLocationList(message.locations)) return;
+      currentBookmarks = message.locations;
+      for (const mapFrame of frames.values()) {
+        if (mapFrame.ready) postBookmarksToFrame(mapFrame.iframe, currentBookmarks);
+      }
       return;
   }
 

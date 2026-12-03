@@ -113,7 +113,7 @@ namespace Web.App
             foreach (var (activityId, json) in feed.ActivityJsonById)
                 servedFiles[ActivityFeedDataBuilder.ActivityUrl(activityId)] = json;
 
-            LocalWebServer.Serve(indexHtml, servedFiles);
+            LocalWebServer.Serve(indexHtml, servedFiles, BookmarkRequestHandler.Handle);
             return 0;
         }
 

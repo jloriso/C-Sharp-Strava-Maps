@@ -17,7 +17,11 @@ namespace Web.Server
         /// <param name="otherPages">Maps a URL path (e.g. "heatmap.html") to its full
         /// content, for each generated page or data file. The content type comes from
         /// the path's extension (.json is served as JSON, everything else as HTML).</param>
-        public static void Serve(string indexHtml, Dictionary<string, string> otherPages)
+        /// <param name="requestHandler">Optionally handles application requests before static page lookup.</param>
+        public static void Serve(
+            string indexHtml,
+            Dictionary<string, string> otherPages,
+            Func<HttpListenerContext, bool>? requestHandler = null)
         {
             int port = GetFreePort();
             string baseUrl = $"http://localhost:{port}/";
@@ -39,10 +43,12 @@ namespace Web.Server
                 try { ctx = listener.GetContext(); }
                 catch (HttpListenerException) { break; }
 
+                using var response = ctx.Response;
+                if (requestHandler?.Invoke(ctx) == true) continue;
+
                 string path = ctx.Request.Url?.AbsolutePath.TrimStart('/') ?? "";
                 string? content = path.Length == 0 ? indexHtml : (otherPages.TryGetValue(path, out var page) ? page : null);
 
-                using var response = ctx.Response;
                 response.ContentType = content != null && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
                     ? "application/json; charset=utf-8"
                     : "text/html; charset=utf-8";

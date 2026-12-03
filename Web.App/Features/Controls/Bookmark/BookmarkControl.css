@@ -1,7 +1,20 @@
 .bookmark-buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.bookmark-entry { display: flex; gap: 4px; }
 .bookmark-btn {
     font: 13px sans-serif; padding: 4px 10px; border: 1px solid #ccc; border-radius: 4px;
     background: #f7f7f7; cursor: pointer; text-align: left;
 }
+.bookmark-entry .bookmark-btn { flex: 1; }
 .bookmark-btn:hover { background: #ececec; }
 .bookmark-btn.active { background: #3388ff; border-color: #3388ff; color: white; }
+.bookmark-add-btn, .bookmark-remove-btn {
+    font: 12px sans-serif; padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px;
+    background: #f7f7f7; cursor: pointer;
+}
+.bookmark-add-btn { margin-top: 8px; }
+.bookmark-add-btn:hover, .bookmark-remove-btn:hover { background: #ececec; }
+.bookmark-empty, .bookmark-save-status { font: 12px/1.4 sans-serif; }
+.bookmark-save-status { margin-top: 4px; overflow-wrap: anywhere; }
+.bookmark-save-status.is-error { color: #b00020; }
+.bookmark-save-status:empty { display: none; }
+.bookmark-btn:disabled, .bookmark-add-btn:disabled, .bookmark-remove-btn:disabled { cursor: wait; opacity: 0.6; }

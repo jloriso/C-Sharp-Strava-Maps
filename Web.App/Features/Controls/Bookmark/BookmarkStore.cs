@@ -7,7 +7,8 @@ namespace Web.App.Features.Controls.Bookmark
     /// Reads and writes the "Jump to" locations shown by BookmarkControl.ts on the heatmap
     /// and line map pages. They live in bookmarks.json next to this file, which the build
     /// copies to the output directory (without overwriting a newer copy there), so the
-    /// program can update the list at runtime. The first location is where maps load into.
+    /// program can update the list at runtime. When present, the first location provides
+    /// the initial map view.
     /// </summary>
     public static class BookmarkStore
     {
@@ -32,8 +33,7 @@ namespace Web.App.Features.Controls.Bookmark
 
             try
             {
-                var locations = JsonSerializer.Deserialize<List<MapLocation>>(File.ReadAllText(FilePath), SerializerOptions);
-                return locations is { Count: > 0 } ? locations : Fallback();
+                return Deserialize(File.ReadAllText(FilePath)) ?? Fallback();
             }
             catch (JsonException ex)
             {
@@ -45,7 +45,13 @@ namespace Web.App.Features.Controls.Bookmark
         public static void Save(IEnumerable<MapLocation> locations)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(locations, SerializerOptions));
+            File.WriteAllText(FilePath, Serialize(locations));
         }
+
+        public static List<MapLocation>? Deserialize(string json) =>
+            JsonSerializer.Deserialize<List<MapLocation>>(json, SerializerOptions);
+
+        public static string Serialize(IEnumerable<MapLocation> locations) =>
+            JsonSerializer.Serialize(locations, SerializerOptions);
     }
 }

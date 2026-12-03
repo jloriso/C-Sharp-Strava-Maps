@@ -1,4 +1,4 @@
-import { isBaseLayerId } from '../../Shared/types';
+import { isBaseLayerId, isMapLocationList } from '../../Shared/types';
 import {
   isEmbedded,
   isValidLatLng,
@@ -7,19 +7,24 @@ import {
   type SetMapStateMessage,
 } from '../../Shared/messages';
 import type { BaseLayerControl } from './baseMap';
+import type { BookmarkControl } from '../../Controls/Bookmark/BookmarkControl';
 import type { ActivityTypeControl } from '../../Controls/ActivityType/ActivityTypeControl';
 import type { TimelineControl } from '../../Controls/Timeline/TimelineControl';
 
 const tileLoadTimeoutMs = 2000;
 
 /** Applies editor control selection messages from the MapSwitcher page. */
-export function listenForEditorControl(): void {
+export function listenForEditorControl(bookmarks: BookmarkControl): void {
   if (!isEmbedded()) return;
 
   window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
-    if (event.data?.type !== 'gpxworldmap-editor-control') return;
-    document.body.classList.toggle('show-bookmark-control', event.data.control === 'bookmark');
+    const message = event.data;
+    if (message?.type === 'gpxworldmap-editor-control') {
+      document.body.classList.toggle('show-bookmark-control', message.control === 'bookmark');
+    } else if (message?.type === 'gpxworldmap-set-bookmarks' && isMapLocationList(message.locations)) {
+      bookmarks.setLocations(message.locations);
+    }
   });
 }
 

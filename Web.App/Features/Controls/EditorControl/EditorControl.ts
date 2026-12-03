@@ -1,6 +1,6 @@
 import './EditorControl.css';
-import '../Shared/legend.css';
-import type { MapEditorControlId } from '../Shared/messages';
+import '../../Shared/legend.css';
+import type { MapEditorControlId } from '../../Shared/messages';
 
 const controls: { id: MapEditorControlId; label: string }[] = [
   { id: 'bookmark', label: 'Bookmark' },

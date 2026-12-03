@@ -4,6 +4,7 @@ import { addActivityTypeControl } from '../../Controls/ActivityType/ActivityType
 import { addBookmarkControl } from '../../Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../Controls/Home/HomeControl';
 import { createTimelineControl } from '../../Controls/Timeline/TimelineControl';
+import { postBookmarksToParent } from '../../Shared/messages';
 import { readPageData } from '../../Shared/pageData';
 import { getElement } from '../../Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
@@ -41,10 +42,13 @@ const heatOptions: HeatMapOptions = {
 
 const { dataUrl, settings } = readPageData<HeatmapPageData>();
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
-listenForEditorControl();
 const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
-addBookmarkControl(map, settings.locations);
+const bookmarks = addBookmarkControl(map, settings.locations, {
+  editable: isEditor,
+  onLocationsChanged: postBookmarksToParent,
+});
+listenForEditorControl(bookmarks);
 addHomeControl(map, settings.homeUrl);
 
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
