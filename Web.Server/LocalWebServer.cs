@@ -18,10 +18,12 @@ namespace Web.Server
         /// content, for each generated page or data file. The content type comes from
         /// the path's extension (.json is served as JSON, everything else as HTML).</param>
         /// <param name="requestHandler">Optionally handles application requests before static page lookup.</param>
+        /// <param name="pageResolver">Optionally rebuilds a page for each request, before static page lookup.</param>
         public static void Serve(
             string indexHtml,
             Dictionary<string, string> otherPages,
-            Func<HttpListenerContext, bool>? requestHandler = null)
+            Func<HttpListenerContext, bool>? requestHandler = null,
+            Func<string, string?>? pageResolver = null)
         {
             int port = GetFreePort();
             string baseUrl = $"http://localhost:{port}/";
@@ -35,6 +37,10 @@ namespace Web.Server
             foreach (var name in otherPages.Keys.Where(n => n.EndsWith(".html", StringComparison.OrdinalIgnoreCase)))
                 Console.WriteLine($"  {baseUrl}{name}");
             Console.WriteLine("Press Ctrl+C to stop the server when you're done viewing it.");
+            Console.Out.Flush();
+            string? readyFile = Environment.GetEnvironmentVariable("GPXWORLDMAP_READY_FILE");
+            if (!string.IsNullOrWhiteSpace(readyFile))
+                File.WriteAllText(readyFile, "ready");
             TryOpenBrowser(baseUrl);
 
             while (listener.IsListening)
@@ -47,8 +53,13 @@ namespace Web.Server
                 if (requestHandler?.Invoke(ctx) == true) continue;
 
                 string path = ctx.Request.Url?.AbsolutePath.TrimStart('/') ?? "";
-                string? content = path.Length == 0 ? indexHtml : (otherPages.TryGetValue(path, out var page) ? page : null);
+                string? content = pageResolver?.Invoke(path);
+                bool isReloadablePage = content != null;
+                if (content == null)
+                    content = path.Length == 0 ? indexHtml : (otherPages.TryGetValue(path, out var page) ? page : null);
 
+                if (isReloadablePage)
+                    response.Headers[HttpResponseHeader.CacheControl] = "no-store";
                 response.ContentType = content != null && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
                     ? "application/json; charset=utf-8"
                     : "text/html; charset=utf-8";

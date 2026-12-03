@@ -10,7 +10,12 @@
     {
         public static string Load(string templatesFolder, string templateFileName)
         {
-            string path = Path.Combine(AppContext.BaseDirectory, templatesFolder, templateFileName);
+            string? templateDirectory = Environment.GetEnvironmentVariable("GPXWORLDMAP_TEMPLATE_DIR");
+            string sourcePath = string.IsNullOrWhiteSpace(templateDirectory)
+                ? ""
+                : Path.Combine(templateDirectory, templatesFolder, templateFileName);
+            string outputPath = Path.Combine(AppContext.BaseDirectory, templatesFolder, templateFileName);
+            string path = sourcePath.Length > 0 && File.Exists(sourcePath) ? sourcePath : outputPath;
 
             if (!File.Exists(path))
             {

@@ -83,13 +83,14 @@ namespace Web.App
             var feed = data.ActivityFeed;
             var feedPageUrls = feed.PagesJson.Select((_, i) => $"activity-feed/page-{i}.json").ToList();
             string activitiesHtml = ActivityFeedHtmlBuilder.BuildHtml(feed.TotalActivities, feedPageUrls, config.CartoApiKey);
-            string indexHtml = IndexHtmlBuilder.BuildHtml(new List<(string Key, string Label, string Href)>
+            var navigationLinks = new List<(string Key, string Label, string Href)>
             {
                 ("weeklymileage", "Charts", weeklyMileageHref),
                 ("maps", "Maps", mapsHref),
                 ("mapeditor", "Map Editor", mapEditorHref),
                 ("activities", "Activities", activitiesHref)
-            }, "weeklymileage");
+            };
+            string indexHtml = IndexHtmlBuilder.BuildHtml(navigationLinks, "weeklymileage");
 
             WriteFile(config.OutputHeatmapHtml, heatmapHtml);
             WriteFile(Path.ChangeExtension(config.OutputHeatmapHtml, ".data.json"), data.Heatmap.DataJson);
@@ -113,7 +114,29 @@ namespace Web.App
             foreach (var (activityId, json) in feed.ActivityJsonById)
                 servedFiles[ActivityFeedDataBuilder.ActivityUrl(activityId)] = json;
 
-            LocalWebServer.Serve(indexHtml, servedFiles, BookmarkRequestHandler.Handle);
+            var reloadablePages = new Dictionary<string, Func<string>>
+            {
+                [""] = () => IndexHtmlBuilder.BuildHtml(navigationLinks, "weeklymileage"),
+                [weeklyMileageHref] = () => WeeklyMileageHtmlBuilder.BuildHtml(
+                    weeklyMileage.WeeksJs, weeklyMileage.SeriesByTypeJs, weeklyMileage.ActivitiesByWeekJs,
+                    categoryColors, ActivityFeedDataBuilder.ActivityUrlTemplate, config.CartoApiKey),
+                [heatmapHref] = () => HeatmapHtmlBuilder.BuildHtml(
+                    heatmapDataHref, categoryColors, locations, config.CartoApiKey),
+                [lineMapHref] = () => LineMapHtmlBuilder.BuildHtml(
+                    lineMapDataHref, categoryColors, locations, config.CartoApiKey,
+                    ActivityFeedDataBuilder.ActivityUrlTemplate),
+                [mapsHref] = () => MapSwitcherHtmlBuilder.BuildHtml(heatmapHref, lineMapHref),
+                [mapEditorPath] = () => MapSwitcherHtmlBuilder.BuildHtml(
+                    heatmapHref + "?editor=true", lineMapHref + "?editor=true"),
+                [activitiesHref] = () => ActivityFeedHtmlBuilder.BuildHtml(
+                    feed.TotalActivities, feedPageUrls, config.CartoApiKey)
+            };
+
+            LocalWebServer.Serve(
+                indexHtml,
+                servedFiles,
+                BookmarkRequestHandler.Handle,
+                path => reloadablePages.TryGetValue(path, out var buildPage) ? buildPage() : null);
             return 0;
         }
 
