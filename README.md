@@ -16,6 +16,13 @@ the app navigation once and displays one content page at a time.
   The current map stays visible until the other has loaded and rendered; both stay
   loaded afterwards, so switching back is immediate. On first load a spinning globe
   is shown until the map has rendered, then the map and toggle appear together.
+- **Map Editor** opens the same Line Map and Heatmap, with the map-type toggle,
+  basemap layers, and zoom controls. Activities appear together in one color, without
+  the activity-type or timeline controls. The editor's control selector currently
+  offers **Bookmark**: add a bookmark at the current map center and zoom, remove
+  bookmarks, or move them up and down to change their order. Changes are saved
+  immediately; duplicate names and locations are rejected. When Maps or Map Editor
+  opens, the initial view is the first saved bookmark.
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
   and undated activities remain as a baseline. Start/Older sit to the
@@ -41,13 +48,13 @@ the app navigation once and displays one content page at a time.
   only exists while it is near the screen. Each activity is also served on its own at
   `activity-feed/activities/{id}.json` for the Line Map's details dialog.
 
-Both maps include category visibility checkboxes, a Home button, and a Jump to
-control for these preset views (a view is highlighted only while the map is still
-showing it):
+On the regular Maps page, both maps include category visibility checkboxes, a Home
+button, and a Jump to control for these preset views (a view is highlighted only
+while the map is still showing it):
 
 | Location | Latitude | Longitude | Zoom |
 |---|---:|---:|---:|
-| Chicago (default) | 41.9 | -87.64 | 11 |
+| Chicago (default bookmark) | 41.9 | -87.64 | 11 |
 | Kalamazoo | 42.2 | -85.6 | 12 |
 | USA | 38.0 | -94.8 | 5 |
 | World | 20.0 | 0.0 | 3 |
