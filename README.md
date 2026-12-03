@@ -85,10 +85,10 @@ from the config file. Use `--no-cache` to ignore the parsed-activity cache for o
 
 Use `./run.sh` on Linux or `run.bat` on Windows to start the application. Both
 scripts show the reload menu after the server prints its startup URL and stop
-prompt. Styling, TypeScript,
-and HTML are bundled together, so any frontend reload rebuilds that bundle; refresh
-the browser page to see the changes. Frontend pages are reloaded from the rebuilt
-templates without restarting the server. Rebuilding C# or reloading all restarts it.
+prompt. CSS, TypeScript, and HTML are bundled together, so there is one frontend
+reload option; refresh the browser page to see changes. Frontend pages are reloaded
+from the rebuilt templates without restarting the server. Rebuilding C# or reloading
+all restarts it.
 
 The app writes the three generated content pages to their configured paths and
 serves those pages plus the Maps page locally. The heatmap and line-map pages are
