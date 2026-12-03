@@ -59,6 +59,15 @@ export function addBookmarkControl(
         const center = map.getCenter();
         const name = window.prompt('Name this bookmark:')?.trim();
         if (!name) return;
+        if (currentLocations.some(location => location.name.trim().toLowerCase() === name.toLowerCase())) {
+          showValidationError('A bookmark with that name already exists.');
+          return;
+        }
+        if (currentLocations.some(location => location.lat === center.lat && location.lon === center.lng)) {
+          showValidationError('A bookmark already exists at this location.');
+          return;
+        }
+
         void saveLocations([...currentLocations, {
           name,
           lat: center.lat,
@@ -116,6 +125,27 @@ export function addBookmarkControl(
       row.append(button);
 
       if (options.editable) {
+        const actions = document.createElement('div');
+        actions.className = 'bookmark-actions';
+
+        const moveUpButton = document.createElement('button');
+        moveUpButton.type = 'button';
+        moveUpButton.className = 'bookmark-move-btn';
+        moveUpButton.textContent = '↑';
+        moveUpButton.title = 'Move up';
+        moveUpButton.setAttribute('aria-label', `Move bookmark ${location.name} up`);
+        moveUpButton.disabled = saveInProgress || isLoading || index === 0;
+        moveUpButton.addEventListener('click', () => moveLocation(index, -1));
+
+        const moveDownButton = document.createElement('button');
+        moveDownButton.type = 'button';
+        moveDownButton.className = 'bookmark-move-btn';
+        moveDownButton.textContent = '↓';
+        moveDownButton.title = 'Move down';
+        moveDownButton.setAttribute('aria-label', `Move bookmark ${location.name} down`);
+        moveDownButton.disabled = saveInProgress || isLoading || index === currentLocations.length - 1;
+        moveDownButton.addEventListener('click', () => moveLocation(index, 1));
+
         const removeButton = document.createElement('button');
         removeButton.type = 'button';
         removeButton.className = 'bookmark-remove-btn';
@@ -125,7 +155,8 @@ export function addBookmarkControl(
         removeButton.addEventListener('click', () => {
           void saveLocations(currentLocations.filter((_, locationIndex) => locationIndex !== index));
         });
-        row.append(removeButton);
+        actions.append(moveUpButton, moveDownButton, removeButton);
+        row.append(actions);
       }
 
       list.append(row);
@@ -137,6 +168,23 @@ export function addBookmarkControl(
     currentLocations = nextLocations.slice();
     renderButtons();
     updateHighlight();
+  }
+
+  function moveLocation(index: number, offset: -1 | 1): void {
+    const targetIndex = index + offset;
+    if (targetIndex < 0 || targetIndex >= currentLocations.length) return;
+    const reordered = currentLocations.slice();
+    const location = reordered[index];
+    if (!location) return;
+    reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, location);
+    void saveLocations(reordered);
+  }
+
+  function showValidationError(message: string): void {
+    if (!saveStatus) return;
+    saveStatus.textContent = message;
+    saveStatus.classList.add('is-error');
   }
 
   async function loadLocations(): Promise<void> {
