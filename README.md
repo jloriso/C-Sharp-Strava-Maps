@@ -20,8 +20,8 @@ the app navigation once and displays one content page at a time.
   basemap layers, and zoom controls. Activities appear together in one color, without
   the activity-type or timeline controls. The editor's control selector currently
   offers **Bookmark**: add a bookmark at the current map center and zoom, remove
-  bookmarks, or move them up and down to change their order. Changes are saved
-  immediately; duplicate names and locations are rejected. When Maps or Map Editor
+  bookmarks, or drag them to change their order. Changes are saved immediately;
+  duplicate names and locations are rejected. When Maps or Map Editor
   opens, the initial view is the first saved bookmark.
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
