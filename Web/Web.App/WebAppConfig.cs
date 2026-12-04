@@ -4,6 +4,7 @@ namespace Web.App;
 
 internal sealed class WebAppConfig
 {
+    public string ConfigFilePath { get; private set; } = Path.Combine(AppContext.BaseDirectory, "gpxworldmap.config.json");
     public string OutputHeatmapHtml { get; private set; } = "heatmaps/standard_heatmap.html";
     public string OutputLineMapHtml { get; private set; } = "heatmaps/linemap.html";
     public string OutputWeeklyMileageHtml { get; private set; } = "heatmaps/weekly_mileage.html";
@@ -33,7 +34,7 @@ internal sealed class WebAppConfig
                 : applicationDirectoryPath;
         }
 
-        var config = new WebAppConfig();
+        var config = new WebAppConfig { ConfigFilePath = Path.GetFullPath(configPath) };
 
         if (File.Exists(configPath))
         {

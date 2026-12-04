@@ -21,10 +21,15 @@ the app navigation once and displays one content page at a time.
   timeline control is omitted. The editor's control selector offers
   **Bookmark** and **Activity Types**. Bookmark lets you add a bookmark at the current
   map center and zoom, remove bookmarks, or drag them to change their order. Changes are saved
-  immediately; duplicate names and locations are rejected. Activity Types shows the
-  category toggles at bottom left and a color palette at top right; category colors
-  update on both map views while the editor is open. When Maps or Map Editor opens,
-  the initial view is the first saved bookmark.
+  immediately; duplicate names and locations are rejected. Activity Types shows category
+  toggles at bottom left, color palettes at top right, and collapsible raw CSV activity-type
+  lists at bottom right. Drag a raw type into another category to regroup it, or drop it on
+  **New category** and name the custom category. Categories and their unique colors are saved
+  in `activity-categories.json` beside the Web config; changes synchronize between Heatmap
+  and Line Map and affect map colors/visibility, not charts or the activity feed. The palette
+  expands to provide more unique colors as categories are added, and each swatch shows its
+  color name and hex value on hover. Zoom and layer controls are hidden while editing activity
+  types. When Maps or Map Editor opens, the initial view is the first saved bookmark.
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
   and undated activities remain as a baseline. Start/Older sit to the
@@ -171,6 +176,7 @@ Api/Api.Processing/                         # CSV join, track assembly, and all 
 Api/Api.Shared/                             # activity IDs, categories, distance
 Web/Web.App/Program.cs                      # fetches API data and serves the site
 Web/Web.App/Features/Controls/Bookmark/     # bookmark persistence and HTTP request handler
+Web/Web.App/Features/Maps/ActivityCategory/ # saved map category configuration and request handler
 Web/Web.Pages/                              # page builders and frontend page source
 Web/Web.Pages/Index/                        # root shell page and navigation
 Web/Web.Pages/Activities/                   # activity feed and shared activity card
@@ -197,6 +203,12 @@ builder serializes settings and data into the page's
 `<script id="page-data" type="application/json">{{PAGE_DATA_JSON}}</script>` block
 (via `PageDataBuilder`); all markup and behavior live in TypeScript. Controls are
 typed modules that pages import, e.g. `addBookmarkControl(map, locations, ...)`.
+
+The API retains raw CSV activity types in its map payloads and exposes all discovered
+values, including CSV-only activities without route geometry. The Web app uses a JSON
+sidecar next to its config to map each raw value to a map category. New values are added
+to their default Run, Bike, or Other category on startup; category moves and colors persist
+across restarts.
 
 ### Frontend development
 

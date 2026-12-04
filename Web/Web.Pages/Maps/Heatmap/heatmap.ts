@@ -2,14 +2,18 @@ import type { HeatLatLngTuple, HeatLayer, HeatMapOptions } from 'leaflet';
 import '../Shared/mapPage.css';
 import { addActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import { addActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
+import { addActivityCategoryControl } from '../../../Web.Controls/ActivityCategory/ActivityCategoryControl';
 import { addBookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../../Web.Controls/Home/HomeControl';
 import { createTimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
 import {
-  postActivityColorToParent, postBookmarkSaveStateToParent, postBookmarksToParent,
+  postActivityCategoriesToParent, postBookmarkSaveStateToParent, postBookmarksToParent,
 } from '../../Features/Shared/messages';
 import { readPageData } from '../../Features/Shared/pageData';
-import { getElement, toTypeColorLookup } from '../../Features/Shared/types';
+import {
+  findCategoryForActivityType, getElement, isActivityCategoryList,
+  toActivityTypeColors, type ActivityCategory,
+} from '../../Features/Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
@@ -24,7 +28,6 @@ interface HeatmapActivity {
 
 /** Mirrors HeatmapHtmlBuilder.BuildHtml. */
 interface HeatmapPageData {
-  /** URL of the HeatmapData file, fetched once the map has been created. */
   dataUrl: string;
   settings: MapPageSettings;
 }
@@ -57,93 +60,161 @@ addHomeControl(map, settings.homeUrl);
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
 
 function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData): void {
-  if (isEditor) {
-    const typeColors = toTypeColorLookup(settings.activityTypes);
-    const allTypes = new Set([...Object.keys(undatedPointsByType), ...timelineActivities.map(activity => activity.type)]);
-    const heatLayersByType = new Map<string, HeatLayer>();
+  const rawTypes = new Set([
+    ...Object.keys(undatedPointsByType),
+    ...timelineActivities.map(activity => activity.type),
+    ...settings.activityTypeValues.map(activityType => activityType.type),
+  ]);
+  let categories = cloneCategories(settings.activityCategories);
+  const categoryForType = (type: string): ActivityCategory | undefined =>
+    findCategoryForActivityType(categories, type)
+      ?? categories.find(category => category.id === 'other');
 
-    for (const type of allTypes) {
-      const points = [
-        ...(undatedPointsByType[type] ?? []),
-        ...timelineActivities.filter(activity => activity.type === type).flatMap(activity => activity.points),
-      ];
-      const color = typeColors[type] ?? '#fc4c02';
-      heatLayersByType.set(type, L.heatLayer(points, {
-        ...heatOptions,
-        gradient: { 0.2: color, 0.85: color },
-      }).addTo(map));
+  if (isEditor) {
+    const heatLayersByCategory = new Map<string, HeatLayer>();
+    let activityTypeControl: ReturnType<typeof addActivityTypeControl>;
+    let activityColorControl: ReturnType<typeof addActivityColorControl>;
+    let activityCategoryControl: ReturnType<typeof addActivityCategoryControl>;
+
+    function renderEditorLayers(): void {
+      heatLayersByCategory.forEach(layer => map.removeLayer(layer));
+      heatLayersByCategory.clear();
+      const pointsByCategory = new Map(categories.map(category => [category.id, [] as HeatPoint[]]));
+
+      for (const rawType of rawTypes) {
+        const category = categoryForType(rawType);
+        if (!category) continue;
+        const points = pointsByCategory.get(category.id);
+        if (!points) continue;
+        points.push(
+          ...(undatedPointsByType[rawType] ?? []),
+          ...timelineActivities.filter(activity => activity.type === rawType).flatMap(activity => activity.points),
+        );
+      }
+
+      const hidden = new Set(activityTypeControl?.getHiddenTypes() ?? []);
+      for (const category of categories) {
+        const layer = L.heatLayer(pointsByCategory.get(category.id) ?? [], {
+          ...heatOptions,
+          gradient: { 0.2: category.color, 0.85: category.color },
+        });
+        heatLayersByCategory.set(category.id, layer);
+        if (!hidden.has(category.id)) layer.addTo(map);
+      }
     }
 
-    const activityTypeControl = addActivityTypeControl(map, settings.activityTypes, (type, visible) => {
-      const layer = heatLayersByType.get(type);
+    function applyCategories(next: ActivityCategory[]): void {
+      categories = cloneCategories(next);
+      const colors = toActivityTypeColors(categories);
+      activityTypeControl.setTypes(colors);
+      activityColorControl.setTypes(colors);
+      activityCategoryControl.setCategories(categories);
+      renderEditorLayers();
+    }
+
+    async function saveCategories(next: ActivityCategory[]): Promise<void> {
+      const response = await fetch('/api/activity-categories', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const saved: unknown = await response.json();
+      if (!isActivityCategoryList(saved))
+        throw new Error('The server returned invalid activity categories.');
+      applyCategories(saved);
+      postActivityCategoriesToParent(saved);
+    }
+
+    activityTypeControl = addActivityTypeControl(map, toActivityTypeColors(categories), (type, visible) => {
+      const layer = heatLayersByCategory.get(type);
       if (!layer) return;
       if (visible) map.addLayer(layer);
       else map.removeLayer(layer);
     });
-    const applyActivityColor = (type: string, color: string) => {
-      typeColors[type] = color;
-      heatLayersByType.get(type)?.setOptions({
-        ...heatOptions,
-        gradient: { 0.2: color, 0.85: color },
-      });
-    };
-    const activityColorControl = addActivityColorControl(map, settings.activityTypes, (type, color) => {
-      applyActivityColor(type, color);
-      activityTypeControl.setColor(type, color);
-      postActivityColorToParent(type, color);
+    activityColorControl = addActivityColorControl(map, toActivityTypeColors(categories), async (id, color) => {
+      const next = categories.map(category => category.id === id ? { ...category, color } : category);
+      await saveCategories(next);
     });
-    listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, applyActivityColor);
+    activityCategoryControl = addActivityCategoryControl(
+      map,
+      settings.activityTypeValues.map(activityType => activityType.type),
+      categories,
+      saveCategories,
+    );
+    renderEditorLayers();
+    listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, activityCategoryControl, applyCategories);
     listenForMapState(map, undefined, activityTypeControl, baseLayerControl);
     return;
   }
 
-  // Layers stay on the map and hidden types get no points: leaflet.heat 0.2.0 throws if a layer
-  // is removed while a redraw is pending, or if setLatLngs is called while it is off the map.
-  const allTypes = new Set([...Object.keys(undatedPointsByType), ...timelineActivities.map(a => a.type)]);
-  const heatLayersByType = new Map<string, HeatLayer>();
-  for (const type of allTypes) heatLayersByType.set(type, L.heatLayer([], heatOptions).addTo(map));
-  const hiddenTypes = new Set<string>();
-
-  // Each type's points: its undated points, then the points of every revealed timeline activity in
-  // order. Moving the timeline appends to or truncates these arrays instead of rebuilding them.
+  const heatLayersByCategory = new Map<string, HeatLayer>();
+  const hiddenCategories = new Set<string>();
   const pointsByType = new Map<string, HeatPoint[]>();
-  for (const type of allTypes) pointsByType.set(type, (undatedPointsByType[type] ?? []).slice());
-  /** Length of each activity's type array just before that activity's points were appended. */
+  for (const type of rawTypes) pointsByType.set(type, (undatedPointsByType[type] ?? []).slice());
+
+  for (const category of categories) {
+    heatLayersByCategory.set(category.id, L.heatLayer([], heatOptions).addTo(map));
+  }
+
+  function drawCategory(categoryId: string): void {
+    const layer = heatLayersByCategory.get(categoryId);
+    if (!layer) return;
+    const category = categories.find(item => item.id === categoryId);
+    if (!category) return;
+    const points = category.activityTypes.flatMap(type => pointsByType.get(type) ?? []);
+    layer.setLatLngs(hiddenCategories.has(categoryId) ? [] : points);
+  }
+
+  const activityTypeControl = addActivityTypeControl(map, toActivityTypeColors(categories), (categoryId, visible) => {
+    if (visible) hiddenCategories.delete(categoryId);
+    else hiddenCategories.add(categoryId);
+    drawCategory(categoryId);
+  });
+
+  /** Length of each raw type's point array just before its activity points are appended. */
   const startIndex = new Array<number>(timelineActivities.length);
   let visibleCount = 0;
 
-  const drawType = (type: string) =>
-    heatLayersByType.get(type)?.setLatLngs(hiddenTypes.has(type) ? [] : pointsByType.get(type) ?? []);
-
   function renderTimeline(count: number): void {
-    const changedTypes = new Set<string>();
+    const changedCategories = new Set<string>();
     if (count > visibleCount) {
       for (let i = visibleCount; i < count; i++) {
         const activity = timelineActivities[i];
-        const points = pointsByType.get(activity.type)!;
+        const points = pointsByType.get(activity.type);
+        if (!points) continue;
         startIndex[i] = points.length;
-        for (const point of activity.points) points.push(point);
-        changedTypes.add(activity.type);
+        points.push(...activity.points);
+        const category = categoryForType(activity.type);
+        if (category) changedCategories.add(category.id);
       }
     } else {
-      // Walking backwards leaves each type truncated to where its earliest hidden activity began.
       for (let i = visibleCount - 1; i >= count; i--) {
         const activity = timelineActivities[i];
-        pointsByType.get(activity.type)!.length = startIndex[i];
-        changedTypes.add(activity.type);
+        const points = pointsByType.get(activity.type);
+        if (!points) continue;
+        points.length = startIndex[i];
+        const category = categoryForType(activity.type);
+        if (category) changedCategories.add(category.id);
       }
     }
     visibleCount = count;
-    changedTypes.forEach(drawType);
+    changedCategories.forEach(drawCategory);
   }
 
-  heatLayersByType.forEach((_, type) => drawType(type));
-  const activityTypeControl = addActivityTypeControl(map, settings.activityTypes, (type, visible) => {
-    if (visible) hiddenTypes.delete(type);
-    else hiddenTypes.add(type);
-    drawType(type);
-  });
+  heatLayersByCategory.forEach((_, categoryId) => drawCategory(categoryId));
   const timeline = createTimelineControl(getElement('map'), timelineActivities, renderTimeline);
-  map.invalidateSize(); // the timeline bar, added below the map, can shrink it
+  map.invalidateSize();
   listenForMapState(map, timeline, activityTypeControl, baseLayerControl);
+}
+
+async function responseError(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => undefined);
+  if (typeof body === 'object' && body !== null && 'error' in body
+    && typeof body.error === 'string') return body.error;
+  return `Request failed (${response.status}).`;
+}
+
+function cloneCategories(categories: ActivityCategory[]): ActivityCategory[] {
+  return categories.map(category => ({ ...category, activityTypes: category.activityTypes.slice() }));
 }

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Web.App.Features.Activities.ActivityFeed;
 using Web.App.Features.Charts.WeeklyMileage;
 using Web.App.Features.Controls.Bookmark;
+using Web.App.Features.Maps.ActivityCategory;
 using Web.App.Features.Maps.Heatmap;
 using Web.App.Features.Maps.Linemap;
 using Web.App.Features.Maps.MapSwitcher;
@@ -104,6 +105,21 @@ namespace Web.App
                         ?? throw new JsonException("API activity category is missing its color.")))
                 .ToList();
 
+            var activityTypeValues = siteData.GetProperty("activityTypeValues")
+                .EnumerateArray()
+                .Select(activityType => (
+                    Type: activityType.GetProperty("type").GetString()
+                        ?? throw new JsonException("API activity type value is missing its type."),
+                    DefaultCategoryId: activityType.GetProperty("defaultCategoryId").GetString()
+                        ?? throw new JsonException("API activity type value is missing its default category id.")))
+                .ToList();
+            string categoryStorePath = Path.Combine(
+                Path.GetDirectoryName(config.ConfigFilePath) ?? AppContext.BaseDirectory,
+                "activity-categories.json");
+            var categoryStore = new ActivityCategoryStore(
+                categoryStorePath,
+                activityTypeValues.Select(type => new ActivityTypeValue(type.Type, type.DefaultCategoryId)));
+            var initialMapCategories = ToMapCategories(categoryStore.Load());
             var locations = BookmarkStore.Load();
 
             // The index shell owns navigation; generated pages are loaded into its iframe.
@@ -119,9 +135,10 @@ namespace Web.App
             const string mapEditorHref = mapEditorPath + "?editor=true";
             const string activitiesHref = "activities.html";
 
-            string heatmapHtml = HeatmapHtmlBuilder.BuildHtml(heatmapDataHref, categoryColors, locations, cartoApiKey);
+            string heatmapHtml = HeatmapHtmlBuilder.BuildHtml(
+                heatmapDataHref, initialMapCategories, activityTypeValues, locations, cartoApiKey);
             string linemapHtml = LineMapHtmlBuilder.BuildHtml(
-                lineMapDataHref, categoryColors, locations, cartoApiKey, ActivityUrlTemplate);
+                lineMapDataHref, initialMapCategories, activityTypeValues, locations, cartoApiKey, ActivityUrlTemplate);
 
             string weeklyMileageHtml = WeeklyMileageHtmlBuilder.BuildHtml(
                 weeksJson, seriesByTypeJson, activitiesByWeekJson, categoryColors,
@@ -177,9 +194,9 @@ namespace Web.App
                     weeksJson, seriesByTypeJson, activitiesByWeekJson,
                     categoryColors, ActivityUrlTemplate, cartoApiKey),
                 [heatmapHref] = () => HeatmapHtmlBuilder.BuildHtml(
-                    heatmapDataHref, categoryColors, locations, cartoApiKey),
+                    heatmapDataHref, ToMapCategories(categoryStore.Load()), activityTypeValues, locations, cartoApiKey),
                 [lineMapHref] = () => LineMapHtmlBuilder.BuildHtml(
-                    lineMapDataHref, categoryColors, locations, cartoApiKey,
+                    lineMapDataHref, ToMapCategories(categoryStore.Load()), activityTypeValues, locations, cartoApiKey,
                     ActivityUrlTemplate),
                 [mapsHref] = () => MapSwitcherHtmlBuilder.BuildHtml(heatmapHref, lineMapHref),
                 [mapEditorPath] = () => MapSwitcherHtmlBuilder.BuildHtml(
@@ -188,10 +205,12 @@ namespace Web.App
                     totalActivities, feedPageUrls, cartoApiKey)
             };
 
+            var categoryRequestHandler = new ActivityCategoryRequestHandler(categoryStore);
             LocalWebServer.Serve(
                 indexHtml,
                 servedFiles,
-                BookmarkRequestHandler.Handle,
+                context => BookmarkRequestHandler.Handle(context)
+                    || categoryRequestHandler.Handle(context),
                 path => reloadablePages.TryGetValue(path, out var buildPage) ? buildPage() : null);
             return 0;
         }
@@ -203,6 +222,11 @@ namespace Web.App
 
         private static string ActivityUrl(string activityId) =>
             ActivityUrlTemplate.Replace("{id}", Uri.EscapeDataString(activityId));
+
+        private static List<(string Id, string Name, string Color, List<string> ActivityTypes)> ToMapCategories(
+            IEnumerable<ActivityCategoryDefinition> categories) =>
+            categories.Select(category => (
+                category.Id, category.Name, category.Color, category.ActivityTypes.ToList())).ToList();
 
         private static void WriteFile(string path, string content)
         {

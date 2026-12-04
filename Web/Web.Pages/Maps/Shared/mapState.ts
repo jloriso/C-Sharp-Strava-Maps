@@ -1,7 +1,9 @@
-import { isBaseLayerId, isMapLocationList } from '../../Features/Shared/types';
+import {
+  isActivityCategoryList, isBaseLayerId, isMapLocationList, toActivityTypeColors,
+  type ActivityCategory,
+} from '../../Features/Shared/types';
 import {
   isEmbedded,
-  isValidActivityColor,
   isValidLatLng,
   postToParent,
   type MapPageMessage,
@@ -12,15 +14,17 @@ import type { BookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkCon
 import type { ActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import type { TimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
 import type { ActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
+import type { ActivityCategoryControl } from '../../../Web.Controls/ActivityCategory/ActivityCategoryControl';
 
 const tileLoadTimeoutMs = 2000;
 
-/** Applies editor selection, bookmark synchronization, and activity color messages. */
+/** Applies editor selection, bookmark synchronization, and category updates. */
 export function listenForEditorControl(
   bookmarks: BookmarkControl,
   activityTypes?: ActivityTypeControl,
   activityColors?: ActivityColorControl,
-  onActivityColorChanged?: (type: string, color: string) => void,
+  activityCategories?: ActivityCategoryControl,
+  onActivityCategoriesChanged?: (categories: ActivityCategory[]) => void,
 ): void {
   if (!isEmbedded()) return;
 
@@ -33,12 +37,13 @@ export function listenForEditorControl(
       document.body.classList.toggle('show-activity-type-control', editingActivityTypes);
     } else if (message?.type === 'gpxworldmap-set-bookmarks' && isMapLocationList(message.locations)) {
       bookmarks.setLocations(message.locations);
-    } else if (message?.type === 'gpxworldmap-set-activity-color'
-      && typeof message.activityType === 'string'
-      && isValidActivityColor(message.color)) {
-      activityTypes?.setColor(message.activityType, message.color);
-      activityColors?.setColor(message.activityType, message.color);
-      onActivityColorChanged?.(message.activityType, message.color);
+    } else if (message?.type === 'gpxworldmap-set-activity-categories'
+      && isActivityCategoryList(message.categories)) {
+      const colors = toActivityTypeColors(message.categories);
+      activityTypes?.setTypes(colors);
+      activityColors?.setTypes(colors);
+      activityCategories?.setCategories(message.categories);
+      onActivityCategoriesChanged?.(message.categories);
     }
   });
 }

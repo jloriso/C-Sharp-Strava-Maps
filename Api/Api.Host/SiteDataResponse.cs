@@ -5,6 +5,7 @@ namespace Api.Host;
 /// <summary>Activity and chart data used by the local Web application.</summary>
 public sealed record SiteDataResponse(
     IReadOnlyList<ActivityTypeResponse> ActivityTypes,
+    IReadOnlyList<ActivityTypeValueResponse> ActivityTypeValues,
     JsonElement Heatmap,
     JsonElement LineMap,
     WeeklyMileageResponse WeeklyMileage,
@@ -13,6 +14,9 @@ public sealed record SiteDataResponse(
 
 /// <summary>An activity category and its display color.</summary>
 public sealed record ActivityTypeResponse(string Type, string Color);
+
+/// <summary>A raw CSV activity type and its default broad-category id.</summary>
+public sealed record ActivityTypeValueResponse(string Type, string DefaultCategoryId);
 
 /// <summary>Precomputed values for the weekly mileage chart.</summary>
 public sealed record WeeklyMileageResponse(

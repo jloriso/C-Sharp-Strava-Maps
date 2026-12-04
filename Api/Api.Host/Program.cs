@@ -23,6 +23,11 @@ public static class Program
                     category,
                     ActivityCategory.ColorForCategory(category)))
                 .ToArray(),
+            activities.ActivityTypeValues
+                .Select(type => new ActivityTypeValueResponse(
+                    type,
+                    ActivityCategory.CategoryForType(type).ToLowerInvariant()))
+                .ToArray(),
             ParseJson(builtData.Heatmap.DataJson),
             ParseJson(builtData.LineMap.DataJson),
             new WeeklyMileageResponse(

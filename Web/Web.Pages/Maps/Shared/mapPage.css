@@ -10,4 +10,7 @@ html, body { height: 100%; margin: 0; display: flex; flex-direction: column; }
 body.map-editor .home-control,
 body.map-editor:not(.show-bookmark-control) .bookmark-control { display: none !important; }
 body.map-editor:not(.show-activity-type-control) .activity-type-control,
-body.map-editor:not(.show-activity-type-control) .activity-color-control { display: none !important; }
+body.map-editor:not(.show-activity-type-control) .activity-color-control,
+body.map-editor:not(.show-activity-type-control) .activity-category-control { display: none !important; }
+body.map-editor.show-activity-type-control .leaflet-control-zoom,
+body.map-editor.show-activity-type-control .leaflet-control-layers { display: none !important; }

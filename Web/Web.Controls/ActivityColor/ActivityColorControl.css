@@ -1,4 +1,4 @@
-.activity-color-control { min-width: 154px; }
+.activity-color-control { min-width: 154px; max-height: 45vh; overflow-y: auto; }
 .activity-color-row {
     display: grid; grid-template-columns: minmax(0, 1fr) 26px; align-items: center; gap: 4px;
     margin-top: 4px;
@@ -10,11 +10,14 @@
 .activity-color-current:hover, .activity-color-option:hover { outline: 2px solid #3388ff; }
 .activity-color-palette {
     display: grid; grid-column: 1 / -1; grid-template-columns: repeat(6, 24px); gap: 4px;
-    padding: 6px; border: 1px solid #ddd; border-radius: 4px; background: #fff;
+    max-height: 180px; overflow-y: auto; padding: 6px; border: 1px solid #ddd;
+    border-radius: 4px; background: #fff;
 }
 .activity-color-palette[hidden] { display: none; }
 .activity-color-option { width: 24px; height: 24px; }
+.activity-color-option:disabled { cursor: not-allowed; opacity: 0.3; }
 .activity-color-option[aria-pressed="true"] { outline: 2px solid #222; outline-offset: 1px; }
+.activity-color-status { margin-top: 4px; color: #555; font: 11px/1.4 sans-serif; overflow-wrap: anywhere; }
 .activity-color-current:focus-visible, .activity-color-option:focus-visible {
     outline: 2px solid #005fcc; outline-offset: 2px;
 }

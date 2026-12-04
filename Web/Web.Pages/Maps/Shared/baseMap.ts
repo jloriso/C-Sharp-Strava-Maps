@@ -1,8 +1,11 @@
-import { baseLayerIds, type ActivityTypeColor, type BaseLayerId, type MapLocation } from '../../Features/Shared/types';
+import {
+  baseLayerIds, type ActivityCategory, type ActivityTypeValue, type BaseLayerId, type MapLocation,
+} from '../../Features/Shared/types';
 
 /** Settings shared by the heatmap and line map pages. Mirrors MapPageSettings.cs. */
 export interface MapPageSettings {
-  activityTypes: ActivityTypeColor[];
+  activityCategories: ActivityCategory[];
+  activityTypeValues: ActivityTypeValue[];
   locations: MapLocation[];
   initialView: MapLocation;
   tileUrlQuery: string;

@@ -1,84 +1,97 @@
 import './ActivityColorControl.css';
 import '../Shared/legend.css';
+import { activityColorPalette } from './ActivityColorPalette';
 import type { ActivityTypeColor } from '../../Web.Pages/Features/Shared/types';
 
-const palette = [
-  '#fc4c02', '#00b0ff', '#8a8a8a', '#e6194b', '#3cb44b', '#ffe119',
-  '#4363d8', '#f58231', '#911eb4', '#46f0f0', '#f032e6', '#bcf60c',
-  '#fabebe', '#008080', '#e6beff', '#9a6324', '#800000', '#aaffc3',
-  '#808000', '#ffd8b1', '#000075', '#808080', '#ffffff', '#000000',
-];
-
-interface ActivityColorRow {
-  colorButton: HTMLButtonElement;
-  palette: HTMLElement;
-  options: HTMLButtonElement[];
-}
-
 export interface ActivityColorControl {
-  setColor(type: string, color: string): void;
+  setTypes(types: ActivityTypeColor[]): void;
 }
 
-/** Leaflet control for choosing activity colors from a compact grid of swatches. */
+/** Leaflet control for choosing category colors from a compact grid of swatches. */
 export function addActivityColorControl(
   map: L.Map,
   types: ActivityTypeColor[],
-  onColorChanged: (type: string, color: string) => void,
+  onColorChanged: (type: string, color: string) => Promise<void>,
 ): ActivityColorControl {
-  const rows = new Map<string, ActivityColorRow>();
+  let currentTypes = types.slice();
+  let container: HTMLElement | undefined;
   const control = new L.Control({ position: 'topright' });
 
   control.onAdd = () => {
-    const container = L.DomUtil.create('div', 'legend activity-color-control');
+    container = L.DomUtil.create('div', 'legend activity-color-control');
+    render();
+    L.DomEvent.disableClickPropagation(container);
+    return container;
+  };
+  control.addTo(map);
+
+  return {
+    setTypes(nextTypes) {
+      currentTypes = nextTypes.slice();
+      render();
+    },
+  };
+
+  function render(): void {
+    if (!container) return;
+    container.replaceChildren();
+
     const title = document.createElement('strong');
     title.textContent = 'Activity colors';
     container.append(title);
 
-    for (const { type, color } of types) {
+    for (const activity of currentTypes) {
       const row = document.createElement('div');
       row.className = 'activity-color-row';
 
       const label = document.createElement('span');
-      label.textContent = type;
+      label.textContent = activity.name ?? activity.type;
 
       const colorButton = document.createElement('button');
       colorButton.type = 'button';
       colorButton.className = 'activity-color-current';
-      colorButton.style.backgroundColor = color;
-      colorButton.setAttribute('aria-label', `Choose ${type} color`);
+      colorButton.style.backgroundColor = activity.color;
+      colorButton.setAttribute('aria-label', `Choose ${activity.name ?? activity.type} color`);
       colorButton.setAttribute('aria-expanded', 'false');
-      colorButton.title = `Choose ${type} color`;
+      colorButton.title = `Choose ${activity.name ?? activity.type} color`;
 
       const colorPalette = document.createElement('div');
       colorPalette.className = 'activity-color-palette';
       colorPalette.setAttribute('role', 'group');
-      colorPalette.setAttribute('aria-label', `${type} color choices`);
+      colorPalette.setAttribute('aria-label', `${activity.name ?? activity.type} color choices`);
       colorPalette.hidden = true;
 
-      const options: HTMLButtonElement[] = [];
-      for (const choice of palette) {
+      for (const choice of activityColorPalette) {
         const option = document.createElement('button');
+        const optionLabel = `${choice.name} (${choice.color})`;
+        const colorUsedByOtherType = currentTypes.some(other =>
+          other.type !== activity.type && other.color.toLowerCase() === choice.color);
         option.type = 'button';
         option.className = 'activity-color-option';
-        option.style.backgroundColor = choice;
-        option.setAttribute('aria-label', choice);
-        option.setAttribute('aria-pressed', String(choice.toLowerCase() === color.toLowerCase()));
-        option.title = choice;
+        option.style.backgroundColor = choice.color;
+        option.disabled = colorUsedByOtherType;
+        option.setAttribute('aria-label', optionLabel);
+        option.setAttribute('aria-pressed', String(choice.color === activity.color.toLowerCase()));
+        option.title = optionLabel;
         option.addEventListener('click', () => {
-          setColor(type, choice);
-          onColorChanged(type, choice);
-          colorPalette.hidden = true;
-          colorButton.setAttribute('aria-expanded', 'false');
+          colorButton.disabled = true;
+          void onColorChanged(activity.type, choice.color).catch(error => {
+            console.error('Could not save activity category color.', error);
+            status.textContent = error instanceof Error
+              ? `Could not save color: ${error.message}`
+              : 'Could not save color.';
+          }).finally(() => {
+            colorButton.disabled = false;
+          });
         });
-        options.push(option);
         colorPalette.append(option);
       }
 
       colorButton.addEventListener('click', () => {
         const open = colorPalette.hidden;
-        for (const otherRow of rows.values()) {
-          otherRow.palette.hidden = true;
-          otherRow.colorButton.setAttribute('aria-expanded', 'false');
+        for (const otherPalette of container?.querySelectorAll<HTMLElement>('.activity-color-palette') ?? []) {
+          otherPalette.hidden = true;
+          otherPalette.previousElementSibling?.setAttribute('aria-expanded', 'false');
         }
         colorPalette.hidden = !open;
         colorButton.setAttribute('aria-expanded', String(open));
@@ -86,24 +99,12 @@ export function addActivityColorControl(
 
       row.append(label, colorButton, colorPalette);
       container.append(row);
-      rows.set(type, { colorButton, palette: colorPalette, options });
     }
 
-    L.DomEvent.disableClickPropagation(container);
-    return container;
-  };
-  control.addTo(map);
-
-  return {
-    setColor,
-  };
-
-  function setColor(type: string, color: string): void {
-    const row = rows.get(type);
-    if (!row) return;
-    row.colorButton.style.backgroundColor = color;
-    for (const [index, option] of row.options.entries()) {
-      option.setAttribute('aria-pressed', String(palette[index]?.toLowerCase() === color.toLowerCase()));
-    }
+    const status = document.createElement('div');
+    status.className = 'activity-color-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    container.append(status);
   }
 }

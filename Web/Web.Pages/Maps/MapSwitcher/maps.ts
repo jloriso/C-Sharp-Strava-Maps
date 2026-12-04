@@ -2,7 +2,7 @@ import './maps.css';
 import { createMapTypeControl } from '../../../Web.Controls/MapType/MapTypeControl';
 import { createEditorControl } from '../../../Web.Controls/EditorControl/EditorControl';
 import {
-  isValidActivityColor, isValidLatLng, postActivityColorToFrame, postBookmarksToFrame,
+  isValidLatLng, postActivityCategoriesToFrame, postBookmarksToFrame,
   postEditorControlToFrame, postToFrame,
   type MapEditorControlId, type MapPageMessage, type SetMapStateMessage,
 } from '../../Features/Shared/messages';
@@ -10,7 +10,9 @@ import { readPageData } from '../../Features/Shared/pageData';
 import {
   getElement,
   isBaseLayerId,
+  isActivityCategoryList,
   isMapLocationList,
+  type ActivityCategory,
   type MapKind,
   type MapLocation,
 } from '../../Features/Shared/types';
@@ -43,9 +45,9 @@ const state: Omit<SetMapStateMessage, 'type' | 'requestId'> =
   { count: 0, date: null, center: null, zoom: null, hiddenTypes: [], baseLayer: null };
 const frames = new Map<MapKind, MapFrame>();
 const pendingBookmarkSaves = new Set<MapFrame>();
-const activityColorOverrides = new Map<string, string>();
 let selectedEditorControl: MapEditorControlId = 'bookmark';
 let currentBookmarks: MapLocation[] | null = null;
+let currentActivityCategories: ActivityCategory[] | null = null;
 let bookmarkSaveFailed = false;
 let activeKind: MapKind = 'linemap';
 let targetKind: MapKind | null = null;
@@ -154,9 +156,8 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
       if (document.body.classList.contains('map-editor')) {
         postEditorControlToFrame(frame.iframe, selectedEditorControl);
         if (currentBookmarks) postBookmarksToFrame(frame.iframe, currentBookmarks);
-        for (const [type, color] of activityColorOverrides) {
-          postActivityColorToFrame(frame.iframe, type, color);
-        }
+        if (currentActivityCategories)
+          postActivityCategoriesToFrame(frame.iframe, currentActivityCategories);
       }
       if (frame.kind === activeKind) {
         if (state.center) postCurrentMapState(frame);
@@ -190,16 +191,18 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
         updateBookmarkSaveState(frame, message.state);
       }
       return;
-    case 'gpxworldmap-activity-color-changed':
+    case 'gpxworldmap-activity-categories-changed':
       if (!document.body.classList.contains('map-editor')
-        || typeof message.activityType !== 'string'
-        || !message.activityType.trim()
-        || !isValidActivityColor(message.color)) return;
-      activityColorOverrides.set(message.activityType, message.color);
+        || !isActivityCategoryList(message.categories)) return;
+      currentActivityCategories = message.categories.map(category => ({
+        ...category,
+        activityTypes: category.activityTypes.slice(),
+      }));
+      state.hiddenTypes = state.hiddenTypes.filter(type =>
+        currentActivityCategories?.some(category => category.id === type));
       for (const target of frames.values()) {
-        if (target.ready && target !== frame) {
-          postActivityColorToFrame(target.iframe, message.activityType, message.color);
-        }
+        if (target.ready && target !== frame)
+          postActivityCategoriesToFrame(target.iframe, currentActivityCategories);
       }
       return;
   }

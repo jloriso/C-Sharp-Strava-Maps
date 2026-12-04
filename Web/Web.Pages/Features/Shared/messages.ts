@@ -1,4 +1,4 @@
-import type { BaseLayerId, LatLng, MapLocation } from './types';
+import type { ActivityCategory, BaseLayerId, LatLng, MapLocation } from './types';
 
 /** Messages exchanged between the map pages and the MapSwitcher page that hosts them in iframes. */
 
@@ -37,16 +37,14 @@ export interface BaseLayerMessage {
   baseLayer: BaseLayerId;
 }
 
-export interface ActivityColorChangedMessage {
-  type: 'gpxworldmap-activity-color-changed';
-  activityType: string;
-  color: string;
+export interface ActivityCategoriesChangedMessage {
+  type: 'gpxworldmap-activity-categories-changed';
+  categories: ActivityCategory[];
 }
 
-export interface SetActivityColorMessage {
-  type: 'gpxworldmap-set-activity-color';
-  activityType: string;
-  color: string;
+export interface SetActivityCategoriesMessage {
+  type: 'gpxworldmap-set-activity-categories';
+  categories: ActivityCategory[];
 }
 
 export type MapEditorControlId = 'bookmark' | 'activity-types';
@@ -97,8 +95,8 @@ export type MapPageMessage =
   | MapViewMessage
   | ActivityTypesMessage
   | BaseLayerMessage
-  | ActivityColorChangedMessage
-  | SetActivityColorMessage
+  | ActivityCategoriesChangedMessage
+  | SetActivityCategoriesMessage
   | MapEditorControlMessage
   | BookmarksChangedMessage
   | BookmarksSaveStateMessage
@@ -120,17 +118,13 @@ export function postEditorControlToFrame(frame: HTMLIFrameElement, control: MapE
   frame.contentWindow?.postMessage(message, window.location.origin);
 }
 
-export function postActivityColorToParent(activityType: string, color: string): void {
-  postToParent({ type: 'gpxworldmap-activity-color-changed', activityType, color });
+export function postActivityCategoriesToParent(categories: ActivityCategory[]): void {
+  postToParent({ type: 'gpxworldmap-activity-categories-changed', categories });
 }
 
-export function postActivityColorToFrame(frame: HTMLIFrameElement, activityType: string, color: string): void {
-  const message: SetActivityColorMessage = { type: 'gpxworldmap-set-activity-color', activityType, color };
+export function postActivityCategoriesToFrame(frame: HTMLIFrameElement, categories: ActivityCategory[]): void {
+  const message: SetActivityCategoriesMessage = { type: 'gpxworldmap-set-activity-categories', categories };
   frame.contentWindow?.postMessage(message, window.location.origin);
-}
-
-export function isValidActivityColor(value: unknown): value is string {
-  return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 }
 
 export function postBookmarksToParent(locations: MapLocation[]): void {

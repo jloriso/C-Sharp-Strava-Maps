@@ -11,13 +11,14 @@ namespace Web.App.Features.Maps.Heatmap
     {
         public static string BuildHtml(
             string dataUrl,
-            List<(string Type, string Color)> types,
+            List<(string Id, string Name, string Color, List<string> ActivityTypes)> categories,
+            List<(string Type, string DefaultCategoryId)> activityTypeValues,
             List<MapLocation> locations,
             string? cartoApiKey)
         {
             return new PageDataBuilder()
                 .Add("dataUrl", dataUrl)
-                .Add("settings", MapPageSettings.Create(types, locations, cartoApiKey))
+                .Add("settings", MapPageSettings.Create(categories, activityTypeValues, locations, cartoApiKey))
                 .ApplyTo(HtmlTemplateLoader.Load("Maps/Heatmap", "heatmap.html"));
         }
     }

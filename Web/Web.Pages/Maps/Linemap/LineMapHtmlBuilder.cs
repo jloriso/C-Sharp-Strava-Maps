@@ -11,7 +11,8 @@ namespace Web.App.Features.Maps.Linemap
     {
         public static string BuildHtml(
             string dataUrl,
-            List<(string Type, string Color)> types,
+            List<(string Id, string Name, string Color, List<string> ActivityTypes)> categories,
+            List<(string Type, string DefaultCategoryId)> activityTypeValues,
             List<MapLocation> locations,
             string? cartoApiKey,
             string activityDetailsUrl)
@@ -19,7 +20,7 @@ namespace Web.App.Features.Maps.Linemap
             return new PageDataBuilder()
                 .Add("dataUrl", dataUrl)
                 .Add("activityDetailsUrl", activityDetailsUrl)
-                .Add("settings", MapPageSettings.Create(types, locations, cartoApiKey))
+                .Add("settings", MapPageSettings.Create(categories, activityTypeValues, locations, cartoApiKey))
                 .ApplyTo(HtmlTemplateLoader.Load("Maps/Linemap", "linemap.html"));
         }
     }
