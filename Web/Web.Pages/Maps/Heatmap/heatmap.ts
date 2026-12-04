@@ -132,10 +132,25 @@ function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData
       if (visible) map.addLayer(layer);
       else map.removeLayer(layer);
     });
-    activityColorControl = addActivityColorControl(map, toActivityTypeColors(categories), async (id, color) => {
-      const next = categories.map(category => category.id === id ? { ...category, color } : category);
-      await saveCategories(next);
-    });
+    activityColorControl = addActivityColorControl(
+      map,
+      toActivityTypeColors(categories),
+      async (id, color) => {
+        const next = categories.map(category => category.id === id ? { ...category, color } : category);
+        await saveCategories(next);
+      },
+      async orderedIds => {
+        const categoryById = new Map(categories.map(category => [category.id, category] as const));
+        if (orderedIds.length !== categories.length)
+          throw new Error('The activity category order is invalid.');
+        const next = orderedIds.map(id => {
+          const category = categoryById.get(id);
+          if (!category) throw new Error('The activity category order is invalid.');
+          return category;
+        });
+        await saveCategories(next);
+      },
+    );
     activityCategoryControl = addActivityCategoryControl(
       map,
       settings.activityTypeValues.map(activityType => activityType.type),

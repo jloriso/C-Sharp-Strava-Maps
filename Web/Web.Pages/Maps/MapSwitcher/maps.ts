@@ -110,6 +110,7 @@ function postCurrentMapState(frame: MapFrame): void {
 
 function selectEditorControl(control: MapEditorControlId): void {
   selectedEditorControl = control;
+  document.body.classList.toggle('editing-activity-types', control === 'activity-types');
   for (const frame of frames.values()) {
     if (frame.ready) postEditorControlToFrame(frame.iframe, selectedEditorControl);
   }

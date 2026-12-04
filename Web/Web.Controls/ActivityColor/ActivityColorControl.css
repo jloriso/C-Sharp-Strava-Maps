@@ -1,8 +1,16 @@
 .activity-color-control { min-width: 154px; max-height: 45vh; overflow-y: auto; }
 .activity-color-row {
-    display: grid; grid-template-columns: minmax(0, 1fr) 26px; align-items: center; gap: 4px;
+    display: grid; grid-template-columns: 18px minmax(0, 1fr) 26px; align-items: center; gap: 4px;
     margin-top: 4px;
 }
+.activity-color-drag-handle {
+    display: flex; align-items: center; justify-content: center;
+    color: #666; cursor: grab; user-select: none;
+}
+.activity-color-drag-handle:active { cursor: grabbing; }
+.activity-color-drag-handle svg { fill: currentColor; }
+.activity-color-row.is-dragging { opacity: 0.45; }
+.activity-color-row.is-drop-target { outline: 2px dashed #3388ff; outline-offset: 1px; }
 .activity-color-current, .activity-color-option {
     padding: 0; border: 1px solid #777; border-radius: 3px; cursor: pointer;
 }
@@ -18,6 +26,10 @@
 .activity-color-option:disabled { cursor: not-allowed; opacity: 0.3; }
 .activity-color-option[aria-pressed="true"] { outline: 2px solid #222; outline-offset: 1px; }
 .activity-color-status { margin-top: 4px; color: #555; font: 11px/1.4 sans-serif; overflow-wrap: anywhere; }
+.activity-color-status.is-error { color: #b00020; }
+.activity-color-drag-handle:focus-visible {
+    outline: 2px solid #005fcc; outline-offset: 2px;
+}
 .activity-color-current:focus-visible, .activity-color-option:focus-visible {
     outline: 2px solid #005fcc; outline-offset: 2px;
 }

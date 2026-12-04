@@ -252,10 +252,25 @@ function showActivities(data: LineMapData): void {
       postActivityCategoriesToParent(saved);
     }
 
-    activityColorControl = addActivityColorControl(map, toActivityTypeColors(categories), async (id, color) => {
-      await saveCategories(categories.map(category =>
-        category.id === id ? { ...category, color } : category));
-    });
+    activityColorControl = addActivityColorControl(
+      map,
+      toActivityTypeColors(categories),
+      async (id, color) => {
+        await saveCategories(categories.map(category =>
+          category.id === id ? { ...category, color } : category));
+      },
+      async orderedIds => {
+        const categoryById = new Map(categories.map(category => [category.id, category] as const));
+        if (orderedIds.length !== categories.length)
+          throw new Error('The activity category order is invalid.');
+        const next = orderedIds.map(id => {
+          const category = categoryById.get(id);
+          if (!category) throw new Error('The activity category order is invalid.');
+          return category;
+        });
+        await saveCategories(next);
+      },
+    );
     activityCategoryControl = addActivityCategoryControl(
       map,
       settings.activityTypeValues.map(activityType => activityType.type),
