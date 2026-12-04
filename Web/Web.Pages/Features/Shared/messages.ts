@@ -37,7 +37,19 @@ export interface BaseLayerMessage {
   baseLayer: BaseLayerId;
 }
 
-export type MapEditorControlId = 'bookmark';
+export interface ActivityColorChangedMessage {
+  type: 'gpxworldmap-activity-color-changed';
+  activityType: string;
+  color: string;
+}
+
+export interface SetActivityColorMessage {
+  type: 'gpxworldmap-set-activity-color';
+  activityType: string;
+  color: string;
+}
+
+export type MapEditorControlId = 'bookmark' | 'activity-types';
 
 /** Parent -> map page: selects which existing control is shown for editing. */
 export interface MapEditorControlMessage {
@@ -85,6 +97,8 @@ export type MapPageMessage =
   | MapViewMessage
   | ActivityTypesMessage
   | BaseLayerMessage
+  | ActivityColorChangedMessage
+  | SetActivityColorMessage
   | MapEditorControlMessage
   | BookmarksChangedMessage
   | BookmarksSaveStateMessage
@@ -104,6 +118,19 @@ export function postToFrame(frame: HTMLIFrameElement, message: SetMapStateMessag
 export function postEditorControlToFrame(frame: HTMLIFrameElement, control: MapEditorControlId): void {
   const message: MapEditorControlMessage = { type: 'gpxworldmap-editor-control', control };
   frame.contentWindow?.postMessage(message, window.location.origin);
+}
+
+export function postActivityColorToParent(activityType: string, color: string): void {
+  postToParent({ type: 'gpxworldmap-activity-color-changed', activityType, color });
+}
+
+export function postActivityColorToFrame(frame: HTMLIFrameElement, activityType: string, color: string): void {
+  const message: SetActivityColorMessage = { type: 'gpxworldmap-set-activity-color', activityType, color };
+  frame.contentWindow?.postMessage(message, window.location.origin);
+}
+
+export function isValidActivityColor(value: unknown): value is string {
+  return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 }
 
 export function postBookmarksToParent(locations: MapLocation[]): void {

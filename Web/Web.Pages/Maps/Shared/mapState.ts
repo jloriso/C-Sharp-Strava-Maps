@@ -1,6 +1,7 @@
 import { isBaseLayerId, isMapLocationList } from '../../Features/Shared/types';
 import {
   isEmbedded,
+  isValidActivityColor,
   isValidLatLng,
   postToParent,
   type MapPageMessage,
@@ -10,20 +11,34 @@ import type { BaseLayerControl } from './baseMap';
 import type { BookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkControl';
 import type { ActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import type { TimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
+import type { ActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
 
 const tileLoadTimeoutMs = 2000;
 
-/** Applies editor control selection messages from the MapSwitcher page. */
-export function listenForEditorControl(bookmarks: BookmarkControl): void {
+/** Applies editor selection, bookmark synchronization, and activity color messages. */
+export function listenForEditorControl(
+  bookmarks: BookmarkControl,
+  activityTypes?: ActivityTypeControl,
+  activityColors?: ActivityColorControl,
+  onActivityColorChanged?: (type: string, color: string) => void,
+): void {
   if (!isEmbedded()) return;
 
   window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = event.data;
     if (message?.type === 'gpxworldmap-editor-control') {
+      const editingActivityTypes = message.control === 'activity-types';
       document.body.classList.toggle('show-bookmark-control', message.control === 'bookmark');
+      document.body.classList.toggle('show-activity-type-control', editingActivityTypes);
     } else if (message?.type === 'gpxworldmap-set-bookmarks' && isMapLocationList(message.locations)) {
       bookmarks.setLocations(message.locations);
+    } else if (message?.type === 'gpxworldmap-set-activity-color'
+      && typeof message.activityType === 'string'
+      && isValidActivityColor(message.color)) {
+      activityTypes?.setColor(message.activityType, message.color);
+      activityColors?.setColor(message.activityType, message.color);
+      onActivityColorChanged?.(message.activityType, message.color);
     }
   });
 }

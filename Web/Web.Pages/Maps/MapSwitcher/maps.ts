@@ -2,7 +2,8 @@ import './maps.css';
 import { createMapTypeControl } from '../../../Web.Controls/MapType/MapTypeControl';
 import { createEditorControl } from '../../../Web.Controls/EditorControl/EditorControl';
 import {
-  isValidLatLng, postBookmarksToFrame, postEditorControlToFrame, postToFrame,
+  isValidActivityColor, isValidLatLng, postActivityColorToFrame, postBookmarksToFrame,
+  postEditorControlToFrame, postToFrame,
   type MapEditorControlId, type MapPageMessage, type SetMapStateMessage,
 } from '../../Features/Shared/messages';
 import { readPageData } from '../../Features/Shared/pageData';
@@ -42,6 +43,7 @@ const state: Omit<SetMapStateMessage, 'type' | 'requestId'> =
   { count: 0, date: null, center: null, zoom: null, hiddenTypes: [], baseLayer: null };
 const frames = new Map<MapKind, MapFrame>();
 const pendingBookmarkSaves = new Set<MapFrame>();
+const activityColorOverrides = new Map<string, string>();
 let selectedEditorControl: MapEditorControlId = 'bookmark';
 let currentBookmarks: MapLocation[] | null = null;
 let bookmarkSaveFailed = false;
@@ -152,6 +154,9 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
       if (document.body.classList.contains('map-editor')) {
         postEditorControlToFrame(frame.iframe, selectedEditorControl);
         if (currentBookmarks) postBookmarksToFrame(frame.iframe, currentBookmarks);
+        for (const [type, color] of activityColorOverrides) {
+          postActivityColorToFrame(frame.iframe, type, color);
+        }
       }
       if (frame.kind === activeKind) {
         if (state.center) postCurrentMapState(frame);
@@ -183,6 +188,18 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
     case 'gpxworldmap-bookmarks-save-state':
       if (document.body.classList.contains('map-editor')) {
         updateBookmarkSaveState(frame, message.state);
+      }
+      return;
+    case 'gpxworldmap-activity-color-changed':
+      if (!document.body.classList.contains('map-editor')
+        || typeof message.activityType !== 'string'
+        || !message.activityType.trim()
+        || !isValidActivityColor(message.color)) return;
+      activityColorOverrides.set(message.activityType, message.color);
+      for (const target of frames.values()) {
+        if (target.ready && target !== frame) {
+          postActivityColorToFrame(target.iframe, message.activityType, message.color);
+        }
       }
       return;
   }

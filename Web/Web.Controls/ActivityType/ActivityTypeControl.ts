@@ -6,6 +6,7 @@ export interface ActivityTypeControl {
   getHiddenTypes(): string[];
   /** Applies a selection made on the other map; types not listed are shown. */
   setHiddenTypes(hiddenTypes: string[]): void;
+  setColor(type: string, color: string): void;
 }
 
 /**
@@ -18,6 +19,7 @@ export function addActivityTypeControl(
   onToggle: (type: string, visible: boolean) => void,
 ): ActivityTypeControl {
   const checkboxes = new Map<string, HTMLInputElement>();
+  const swatches = new Map<string, HTMLElement>();
   const getHiddenTypes = () => [...checkboxes].filter(([, checkbox]) => !checkbox.checked).map(([type]) => type);
 
   const control = new L.Control({ position: 'bottomleft' });
@@ -43,6 +45,7 @@ export function addActivityTypeControl(
       const swatch = document.createElement('span');
       swatch.className = 'swatch';
       swatch.style.background = color;
+      swatches.set(type, swatch);
 
       label.append(checkbox, swatch, type);
       container.append(label);
@@ -63,6 +66,10 @@ export function addActivityTypeControl(
         checkbox.checked = visible;
         onToggle(type, visible);
       }
+    },
+    setColor(type, color) {
+      const swatch = swatches.get(type);
+      if (swatch) swatch.style.background = color;
     },
   };
 }

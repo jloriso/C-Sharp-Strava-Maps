@@ -1,12 +1,15 @@
 import type { HeatLatLngTuple, HeatLayer, HeatMapOptions } from 'leaflet';
 import '../Shared/mapPage.css';
 import { addActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
+import { addActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
 import { addBookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../../Web.Controls/Home/HomeControl';
 import { createTimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
-import { postBookmarkSaveStateToParent, postBookmarksToParent } from '../../Features/Shared/messages';
+import {
+  postActivityColorToParent, postBookmarkSaveStateToParent, postBookmarksToParent,
+} from '../../Features/Shared/messages';
 import { readPageData } from '../../Features/Shared/pageData';
-import { getElement } from '../../Features/Shared/types';
+import { getElement, toTypeColorLookup } from '../../Features/Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
@@ -49,22 +52,48 @@ const bookmarks = addBookmarkControl(map, settings.locations, {
   onLocationsChanged: postBookmarksToParent,
   onSaveStateChanged: postBookmarkSaveStateToParent,
 });
-listenForEditorControl(bookmarks);
 addHomeControl(map, settings.homeUrl);
 
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
 
 function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData): void {
   if (isEditor) {
-    const points = [
-      ...Object.values(undatedPointsByType).flat(),
-      ...timelineActivities.flatMap(activity => activity.points),
-    ];
-    L.heatLayer(points, {
-      ...heatOptions,
-      gradient: { 0.2: '#fc4c02', 0.85: '#fc4c02' },
-    }).addTo(map);
-    listenForMapState(map, undefined, undefined, baseLayerControl);
+    const typeColors = toTypeColorLookup(settings.activityTypes);
+    const allTypes = new Set([...Object.keys(undatedPointsByType), ...timelineActivities.map(activity => activity.type)]);
+    const heatLayersByType = new Map<string, HeatLayer>();
+
+    for (const type of allTypes) {
+      const points = [
+        ...(undatedPointsByType[type] ?? []),
+        ...timelineActivities.filter(activity => activity.type === type).flatMap(activity => activity.points),
+      ];
+      const color = typeColors[type] ?? '#fc4c02';
+      heatLayersByType.set(type, L.heatLayer(points, {
+        ...heatOptions,
+        gradient: { 0.2: color, 0.85: color },
+      }).addTo(map));
+    }
+
+    const activityTypeControl = addActivityTypeControl(map, settings.activityTypes, (type, visible) => {
+      const layer = heatLayersByType.get(type);
+      if (!layer) return;
+      if (visible) map.addLayer(layer);
+      else map.removeLayer(layer);
+    });
+    const applyActivityColor = (type: string, color: string) => {
+      typeColors[type] = color;
+      heatLayersByType.get(type)?.setOptions({
+        ...heatOptions,
+        gradient: { 0.2: color, 0.85: color },
+      });
+    };
+    const activityColorControl = addActivityColorControl(map, settings.activityTypes, (type, color) => {
+      applyActivityColor(type, color);
+      activityTypeControl.setColor(type, color);
+      postActivityColorToParent(type, color);
+    });
+    listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, applyActivityColor);
+    listenForMapState(map, undefined, activityTypeControl, baseLayerControl);
     return;
   }
 

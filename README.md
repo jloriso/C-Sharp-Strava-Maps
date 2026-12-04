@@ -17,12 +17,14 @@ the app navigation once and displays one content page at a time.
   loaded afterwards, so switching back is immediate. On first load a spinning globe
   is shown until the map has rendered, then the map and toggle appear together.
 - **Map Editor** opens the same Line Map and Heatmap, with the map-type toggle,
-  basemap layers, and zoom controls. Activities appear together in one color, without
-  the activity-type or timeline controls. The editor's control selector currently
-  offers **Bookmark**: add a bookmark at the current map center and zoom, remove
-  bookmarks, or drag them to change their order. Changes are saved immediately;
-  duplicate names and locations are rejected. When Maps or Map Editor
-  opens, the initial view is the first saved bookmark.
+  basemap layers, and zoom controls. Activities use their category colors, and the
+  timeline control is omitted. The editor's control selector offers
+  **Bookmark** and **Activity Types**. Bookmark lets you add a bookmark at the current
+  map center and zoom, remove bookmarks, or drag them to change their order. Changes are saved
+  immediately; duplicate names and locations are rejected. Activity Types shows the
+  category toggles at bottom left and a color palette at top right; category colors
+  update on both map views while the editor is open. When Maps or Map Editor opens,
+  the initial view is the first saved bookmark.
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
   and undated activities remain as a baseline. Start/Older sit to the

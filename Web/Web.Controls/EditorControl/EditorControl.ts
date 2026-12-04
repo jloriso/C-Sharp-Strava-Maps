@@ -4,6 +4,7 @@ import type { MapEditorControlId } from '../../Web.Pages/Features/Shared/message
 
 const controls: { id: MapEditorControlId; label: string }[] = [
   { id: 'bookmark', label: 'Bookmark' },
+  { id: 'activity-types', label: 'Activity Types' },
 ];
 
 /** Dropdown for selecting which map control to edit. */

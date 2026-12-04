@@ -9,3 +9,5 @@ html, body { height: 100%; margin: 0; display: flex; flex-direction: column; }
 .map-data-status.is-error { color: #b00020; }
 body.map-editor .home-control,
 body.map-editor:not(.show-bookmark-control) .bookmark-control { display: none !important; }
+body.map-editor:not(.show-activity-type-control) .activity-type-control,
+body.map-editor:not(.show-activity-type-control) .activity-color-control { display: none !important; }

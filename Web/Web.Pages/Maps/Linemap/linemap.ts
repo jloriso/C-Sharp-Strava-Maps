@@ -1,11 +1,14 @@
 import type { FeatureCollection, LineString } from 'geojson';
 import '../Shared/mapPage.css';
 import { addActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
+import { addActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
 import { createActivityDetailsControl } from '../../../Web.Controls/ActivityDetails/ActivityDetailsControl';
 import { addBookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../../Web.Controls/Home/HomeControl';
 import { createTimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
-import { postBookmarkSaveStateToParent, postBookmarksToParent } from '../../Features/Shared/messages';
+import {
+  postActivityColorToParent, postBookmarkSaveStateToParent, postBookmarksToParent,
+} from '../../Features/Shared/messages';
 import { readPageData } from '../../Features/Shared/pageData';
 import { getElement, toTypeColorLookup } from '../../Features/Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
@@ -63,7 +66,6 @@ const bookmarks = addBookmarkControl(map, settings.locations, {
   onLocationsChanged: postBookmarksToParent,
   onSaveStateChanged: postBookmarkSaveStateToParent,
 });
-listenForEditorControl(bookmarks);
 addHomeControl(map, settings.homeUrl);
 
 const visibleTypes = new Set(settings.activityTypes.map(t => t.type));
@@ -76,7 +78,7 @@ let timelineActivities: DatedLineActivity[] = [];
 
 void loadMapData<LineMapData>(dataUrl).then(showActivities);
 
-function addStaticLineLayers(): void {
+function addStaticLineLayers(interactive = true): void {
   for (const [type, data] of Object.entries(lineDataByType)) {
     const color = typeColors[type] ?? '#000000';
     const layer = L.geoJSON(data, {
@@ -90,14 +92,16 @@ function addStaticLineLayers(): void {
       }),
     } as L.GeoJSONOptions<RouteProperties>).addTo(map);
 
-    layer.on('click', (e: L.LeafletMouseEvent) => {
-      const clicked = e.propagatedFrom as L.Polyline & { feature: { properties: RouteProperties } };
-      const { minCount, maxCount } = clicked.feature.properties;
-      const times = minCount === maxCount
-        ? `traveled ${minCount} time${minCount === 1 ? '' : 's'}`
-        : `traveled ${minCount}-${maxCount} times`;
-      clicked.bindPopup(`${type} &middot; ${times}`).openPopup(e.latlng);
-    });
+    if (interactive) {
+      layer.on('click', (e: L.LeafletMouseEvent) => {
+        const clicked = e.propagatedFrom as L.Polyline & { feature: { properties: RouteProperties } };
+        const { minCount, maxCount } = clicked.feature.properties;
+        const times = minCount === maxCount
+          ? `traveled ${minCount} time${minCount === 1 ? '' : 's'}`
+          : `traveled ${minCount}-${maxCount} times`;
+        clicked.bindPopup(`${type} &middot; ${times}`).openPopup(e.latlng);
+      });
+    }
 
     staticLayersByType.set(type, layer);
   }
@@ -106,13 +110,13 @@ function addStaticLineLayers(): void {
 function syncActivityLayer(activity: LineActivity): void {
   const [south, west, north, east] = activity.bounds;
   const bounds = L.latLngBounds([south, west], [north, east]);
-  const shouldShow = (isEditor || visibleTypes.has(activity.type)) && bounds.intersects(map.getBounds());
+  const shouldShow = visibleTypes.has(activity.type) && bounds.intersects(map.getBounds());
 
   let layer = activityLayers.get(activity);
   if (shouldShow && !layer) {
     const created = L.polyline(activity.segments, {
       renderer: sharedRenderer,
-      color: isEditor ? '#fc4c02' : typeColors[activity.type] ?? '#000000',
+      color: typeColors[activity.type] ?? '#000000',
       weight: 2,
       opacity: 0.62,
       lineCap: 'round',
@@ -170,41 +174,6 @@ function renderTimeline(count: number): void {
 function showActivities(data: LineMapData): void {
   ({ lineDataByType, undatedActivities, timelineActivities } = data);
   const hasTimeline = timelineActivities.length > 0;
-
-  if (isEditor) {
-    if (hasTimeline) {
-      editorActivityLayerGroup.addTo(map);
-      syncAllActivities();
-      map.on('moveend', syncAllActivities);
-    } else {
-      const features = Object.values(lineDataByType).flatMap(typeData => typeData.features);
-      const mergedData: FeatureCollection<LineString, RouteProperties> = {
-        type: 'FeatureCollection',
-        features,
-      };
-      L.geoJSON(mergedData, {
-        renderer: sharedRenderer,
-        style: feature => ({
-          color: '#fc4c02',
-          weight: feature?.properties.weight,
-          opacity: feature?.properties.opacity,
-          lineCap: 'round',
-          smoothFactor: 1.5,
-        }),
-      } as L.GeoJSONOptions<RouteProperties>).addTo(map);
-    }
-
-    listenForMapState(map, undefined, undefined, baseLayerControl);
-    return;
-  }
-
-  if (hasTimeline) {
-    undatedActivities.forEach(syncActivityLayer);
-    map.on('moveend', syncVisibleActivities);
-  } else {
-    addStaticLineLayers();
-  }
-
   const activityTypeControl = addActivityTypeControl(map, settings.activityTypes, (type, visible) => {
     if (visible) visibleTypes.add(type);
     else visibleTypes.delete(type);
@@ -218,7 +187,42 @@ function showActivities(data: LineMapData): void {
     if (visible) map.addLayer(layer);
     else map.removeLayer(layer);
   });
+
+  if (isEditor) {
+    if (hasTimeline) {
+      editorActivityLayerGroup.addTo(map);
+      syncAllActivities();
+      map.on('moveend', syncAllActivities);
+    } else {
+      addStaticLineLayers(false);
+    }
+
+    const activityColorControl = addActivityColorControl(map, settings.activityTypes, (type, color) => {
+      applyActivityColor(type, color);
+      activityTypeControl.setColor(type, color);
+      postActivityColorToParent(type, color);
+    });
+    listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, applyActivityColor);
+    listenForMapState(map, undefined, activityTypeControl, baseLayerControl);
+    return;
+  }
+
+  if (hasTimeline) {
+    undatedActivities.forEach(syncActivityLayer);
+    map.on('moveend', syncVisibleActivities);
+  } else {
+    addStaticLineLayers();
+  }
+
   const timeline = createTimelineControl(getElement('map'), timelineActivities, renderTimeline);
   map.invalidateSize(); // the timeline bar, added below the map, can shrink it
   listenForMapState(map, timeline, activityTypeControl, baseLayerControl);
+}
+
+function applyActivityColor(type: string, color: string): void {
+  typeColors[type] = color;
+  staticLayersByType.get(type)?.setStyle({ color });
+  for (const [activity, layer] of activityLayers) {
+    if (activity.type === type) layer.setStyle({ color });
+  }
 }
