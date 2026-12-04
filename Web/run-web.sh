@@ -2,14 +2,15 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
-printf 'This starts the Web process. Start ./run-api.sh in another terminal first.\n'
-export GPXWORLDMAP_TEMPLATE_DIR="$SCRIPT_DIR/Web.App/dist"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
+printf 'This starts the Web process. Start ./Api/run-api.sh in another terminal first.\n'
+export GPXWORLDMAP_TEMPLATE_DIR="$REPO_ROOT/Web/Web.App/dist"
 READY_FILE="${TMPDIR:-/tmp}/gpxworldmap-ready-$$"
 export GPXWORLDMAP_READY_FILE="$READY_FILE"
 
 SERVER_PID=""
-APP_DLL="Web.App/bin/Debug/net8.0/GpxWorldMap.dll"
+APP_DLL="Web/Web.App/bin/Debug/net8.0/GpxWorldMap.dll"
 
 start_server() {
     printf 'Starting server and waiting for its ready signal...\n'
@@ -40,7 +41,7 @@ stop_server() {
 
 reload_frontend() {
     printf 'Building frontend (CSS, TypeScript, and HTML)...\n'
-    if (cd Web.App && npm run build); then
+    if (cd Web/Web.App && npm run build); then
         printf 'Frontend build succeeded. Refresh the browser page to see the changes.\n'
     else
         printf 'Frontend build failed; the running server was not restarted.\n' >&2
@@ -51,7 +52,7 @@ reload_frontend() {
 rebuild_csharp() {
     stop_server
     printf 'Building C# application...\n'
-    if dotnet build Web.sln -p:SkipClientBuild=true; then
+    if dotnet build Web/Web.sln -p:SkipClientBuild=true; then
         printf 'C# build succeeded.\n'
         start_server "$@"
     else
@@ -63,7 +64,7 @@ trap 'stop_server' EXIT
 trap 'exit 130' INT TERM
 
 printf 'Building application and frontend...\n'
-if ! dotnet build Web.sln; then
+if ! dotnet build Web/Web.sln; then
     printf 'Initial build failed; server was not started.\n' >&2
     exit 1
 fi

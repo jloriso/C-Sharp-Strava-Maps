@@ -62,7 +62,7 @@ while the map is still showing it):
 ### Requirements
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download) or later.
-- [Node.js](https://nodejs.org) 20.19+ or 22.12+ (with npm). Building `Web.App`
+- [Node.js](https://nodejs.org) 20.19+ or 22.12+ (with npm). Building `Web/Web.App`
   installs the platform-specific npm dependencies as needed and incrementally
   rebuilds the TypeScript pages.
 - Internet access in the browser to load Leaflet, Chart.js, and map tiles from
@@ -74,18 +74,18 @@ Copy `gpxworldmap.config.example.json` to `gpxworldmap.config.json` and set the 
 paths. Start the API and Web processes in separate terminals, in that order:
 
 ```sh
-./run-api.sh
+./Api/run-api.sh
 ```
 
 Then, in another terminal:
 
 ```sh
-./run-web.sh
+./Web/run-web.sh
 ```
 
-On Windows, use `run-api.bat` and `run-web.bat` in separate terminals. The API reads
-the activity folder, CSV, and cache settings and computes the page data. The Web
-process fetches that data over HTTP, serves the site, and opens it in your browser.
+On Windows, use `Api/run-api.bat` and `Web/run-web.bat` in separate terminals. The
+API reads the activity folder, CSV, and cache settings and computes the page data.
+The Web process fetches that data over HTTP, serves the site, and opens it in your browser.
 The Web process exits with an explicit connection error if the API is not running.
 
 The API listens at `http://localhost:5080` by default. Set
@@ -158,31 +158,31 @@ revealed in the timeline and its route bounds intersect the current map bounds.
 ### Project layout
 
 ```text
-Api.sln                                     # API host and data-processing projects
-Web.sln                                     # Web application and presentation projects
+Api/Api.sln                                 # API host and data-processing projects
+Web/Web.sln                                 # Web application and presentation projects
 Directory.Build.props                       # shared target framework / nullable settings
-Api.Host/                                   # HTTP API process; owns config, ingestion, and page data
-Web.App/Program.cs                          # fetches API data; builds page shells and serves the site
-Api.Config/                                 # config models and CLI/config loading
-Api.FileReader/                             # parallel cached file loading; CSV/GPX/TCX/FIT/gzip readers
-Api.Models/                                 # activity metadata, tracks, parsed geometry
-Api.Processing/                             # CSV join, track assembly, and all page data builders
-Api.Shared/                                 # activity IDs, categories, distance
-Web.Rendering/                              # HTML template loader and page data builder
-Web.Server/                                 # local HTTP server and browser launch
-Web.App/package.json, tsconfig.json         # frontend (TypeScript + Vite) build
-Web.App/vite.config.ts                      # shared Vite config (single-file HTML output)
-Web.App/scripts/build-pages.mjs             # builds each page into Web.App/dist/
-Web.App/Index/                              # root shell page with one app navigation
-Web.App/Features/Shared/                    # shared TS types, page-data reader, iframe messages
-Web.App/Features/Controls/<Name>/           # one folder per control (<Name>Control.ts + .css)
-Web.App/Features/Charts/WeeklyMileage/      # mileage chart builder and page
-Web.App/Features/Maps/Shared/               # base map setup and shared map settings
-Web.App/Features/Maps/Heatmap/              # chronological heatmap page
-Web.App/Features/Maps/Linemap/              # chronological route page
-Web.App/Features/Maps/MapSwitcher/          # map toggle wrapper page
-Web.App/Features/Activities/ActivityFeed/   # paged per-activity feed page
-Web.App/Features/Activities/Shared/         # activity card + route map shared by the feed and details dialog
+Api/Api.Host/                               # HTTP API process; owns config, ingestion, and page data
+Api/Api.Config/                             # config models and CLI/config loading
+Api/Api.FileReader/                         # parallel cached file loading; CSV/GPX/TCX/FIT/gzip readers
+Api/Api.Models/                             # activity metadata, tracks, parsed geometry
+Api/Api.Processing/                         # CSV join, track assembly, and all page data builders
+Api/Api.Shared/                             # activity IDs, categories, distance
+Web/Web.App/Program.cs                      # fetches API data; builds page shells and serves the site
+Web/Web.Rendering/                          # HTML template loader and page data builder
+Web/Web.Server/                             # local HTTP server and browser launch
+Web/Web.App/package.json, tsconfig.json     # frontend (TypeScript + Vite) build
+Web/Web.App/vite.config.ts                  # shared Vite config (single-file HTML output)
+Web/Web.App/scripts/build-pages.mjs         # builds each page into Web/Web.App/dist/
+Web/Web.App/Index/                          # root shell page with one app navigation
+Web/Web.App/Features/Shared/                # shared TS types, page-data reader, iframe messages
+Web/Web.App/Features/Controls/<Name>/       # one folder per control (<Name>Control.ts + .css)
+Web/Web.App/Features/Charts/WeeklyMileage/  # mileage chart builder and page
+Web/Web.App/Features/Maps/Shared/           # base map setup and shared map settings
+Web/Web.App/Features/Maps/Heatmap/          # chronological heatmap page
+Web/Web.App/Features/Maps/Linemap/          # chronological route page
+Web/Web.App/Features/Maps/MapSwitcher/      # map toggle wrapper page
+Web/Web.App/Features/Activities/ActivityFeed/ # paged per-activity feed page
+Web/Web.App/Features/Activities/Shared/     # activity card + route map shared by the feed and details dialog
 ```
 
 Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`. Activity
@@ -197,8 +197,8 @@ typed modules that pages import, e.g. `addBookmarkControl(map, locations, ...)`.
 
 ### Frontend development
 
-Building `Web.App` (or the solution) compiles the frontend automatically. To work on
-the TypeScript directly, run these from `Web.App/`:
+Building `Web/Web.App` (or `Web/Web.sln`) compiles the frontend automatically. To
+work on the TypeScript directly, run these from `Web/Web.App/`:
 
 ```sh
 npm install          # first time only
@@ -213,13 +213,13 @@ the npm step.
 ### Tuning
 
 - Edit the preset "Jump to" views in
-  `Web.App/Features/Controls/Bookmark/bookmarks.json` (the first one is where maps
+  `Web/Web.App/Features/Controls/Bookmark/bookmarks.json` (the first one is where maps
   load into). `BookmarkStore` loads and saves this file.
 - Change heatmap rounding and weight clipping in
-  `Api.Processing/Heatmap/HeatmapDataBuilder.cs`.
+  `Api/Api.Processing/Heatmap/HeatmapDataBuilder.cs`.
 - Change line-map grid size and frequency tiers in
-  `Api.Processing/Linemap/LineMapDataBuilder.cs`.
+  `Api/Api.Processing/Linemap/LineMapDataBuilder.cs`.
 - Change the mileage chart window and navigation step in
-  `Web.App/Features/Charts/WeeklyMileage/weeklymileage.ts`.
+  `Web/Web.App/Features/Charts/WeeklyMileage/weeklymileage.ts`.
 - Change the activity feed page size and route simplification tolerance in
-  `Api.Processing/ActivityFeed/ActivityFeedDataBuilder.cs`.
+  `Api/Api.Processing/ActivityFeed/ActivityFeedDataBuilder.cs`.
