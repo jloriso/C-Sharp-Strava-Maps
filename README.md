@@ -13,9 +13,10 @@ the app navigation once and displays one content page at a time.
 - **Maps** shows one map at a time, opening on the Line Map. Its Line Map / Heatmap
   toggle is the only way to reach the two maps (they are not in the top navigation);
   switching retains the timeline date, activity type selection, map center, and zoom.
-  The current map stays visible until the other has loaded and rendered; both stay
-  loaded afterwards, so switching back is immediate. On first load a spinning globe
-  is shown until the map has rendered, then the map and toggle appear together.
+  The current map stays visible until the other has loaded and rendered; a loading
+  indicator disables map controls during the switch. Both maps stay loaded afterwards,
+  so switching back is immediate. On first load a spinning globe is shown until the
+  map has rendered, then the map and toggle appear together.
 - **Map Editor** opens the same Line Map and Heatmap, with the map-type toggle,
   basemap layers, and zoom controls. Activities use their category colors, and the
   timeline control is omitted. The editor's control selector offers

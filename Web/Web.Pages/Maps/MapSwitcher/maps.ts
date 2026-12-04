@@ -1,6 +1,6 @@
 import './maps.css';
-import { createMapTypeControl } from '../../../Web.Controls/MapType/MapTypeControl';
-import { createEditorControl } from '../../../Web.Controls/EditorControl/EditorControl';
+import { createMapTypeControl, type MapTypeControl } from '../../../Web.Controls/MapType/MapTypeControl';
+import { createEditorControl, type EditorControl } from '../../../Web.Controls/EditorControl/EditorControl';
 import {
   isValidLatLng, postActivityCategoriesToFrame, postBookmarksToFrame,
   postEditorControlToFrame, postToFrame,
@@ -33,12 +33,29 @@ interface MapFrame {
 const revealTimeoutMs = 5000;
 /** Fallback in case the first map never reports that it is ready. */
 const loadingTimeoutMs = 15000;
+/** Recover if a newly requested map never reports that it is ready. */
+const mapSwitchTimeoutMs = 30000;
 
 const data = readPageData<MapSwitcherPageData>();
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
 const stage = getElement('map-stage');
 const mapUrls: Record<MapKind, string> = { heatmap: data.heatmapHref, linemap: data.linemapHref };
 const mapTitles: Record<MapKind, string> = { heatmap: 'Heatmap', linemap: 'Line Map' };
+const switchLoader = document.createElement('div');
+switchLoader.className = 'map-switch-loader';
+switchLoader.setAttribute('role', 'status');
+switchLoader.setAttribute('aria-live', 'polite');
+switchLoader.hidden = true;
+const switchSpinner = document.createElement('span');
+switchSpinner.className = 'map-switch-spinner';
+switchSpinner.setAttribute('aria-hidden', 'true');
+const switchLabel = document.createElement('span');
+switchLoader.append(switchSpinner, switchLabel);
+const switchError = document.createElement('div');
+switchError.className = 'map-switch-error';
+switchError.setAttribute('role', 'alert');
+switchError.hidden = true;
+stage.append(switchLoader, switchError);
 
 /** Timeline, view, activity type, and basemap selection carried over when switching maps. */
 const state: Omit<SetMapStateMessage, 'type' | 'requestId'> =
@@ -53,6 +70,9 @@ let activeKind: MapKind = 'linemap';
 let targetKind: MapKind | null = null;
 let requestId = 0;
 let revealTimer: ReturnType<typeof setTimeout> | undefined;
+let mapSwitchTimer: ReturnType<typeof setTimeout> | undefined;
+let mapTypeControl: MapTypeControl;
+let editorControl: EditorControl | undefined;
 
 /** Shows the page (map, toggle) all at once and removes the globe loader from maps.html. */
 function finishLoading(): void {
@@ -86,13 +106,18 @@ function setFrameVisible(iframe: HTMLIFrameElement, visible: boolean): void {
  * Loaded maps are kept, so switching back is immediate.
  */
 function selectMap(kind: MapKind): void {
-  mapTypeControl.setActive(kind);
-  clearTimeout(revealTimer);
   if (kind === activeKind) {
-    targetKind = null;
+    mapTypeControl.setActive(activeKind);
     return;
   }
+
+  mapTypeControl.setActive(kind);
+  clearTimeout(revealTimer);
   targetKind = kind;
+  switchError.hidden = true;
+  setMapSwitchLoading(kind);
+  clearTimeout(mapSwitchTimer);
+  mapSwitchTimer = setTimeout(() => failMapSwitch(kind), mapSwitchTimeoutMs);
   const frame = frames.get(kind) ?? createFrame(kind, false);
   if (frame.ready) syncTarget(frame);
 }
@@ -140,9 +165,32 @@ function updateBookmarkSaveState(frame: MapFrame, state: 'saving' | 'saved' | 'f
 function reveal(kind: MapKind): void {
   if (targetKind !== kind) return;
   clearTimeout(revealTimer);
+  clearTimeout(mapSwitchTimer);
   for (const frame of frames.values()) setFrameVisible(frame.iframe, frame.kind === kind);
   activeKind = kind;
   targetKind = null;
+  mapTypeControl.setActive(kind);
+  setMapSwitchLoading(null);
+}
+
+function setMapSwitchLoading(kind: MapKind | null): void {
+  const isLoading = kind !== null;
+  stage.setAttribute('aria-busy', String(isLoading));
+  switchLoader.hidden = !isLoading;
+  if (kind) switchLabel.textContent = `Loading ${mapTitles[kind]}…`;
+  mapTypeControl.setDisabled(isLoading);
+  editorControl?.setDisabled(isLoading);
+  for (const frame of frames.values()) frame.iframe.inert = isLoading;
+}
+
+function failMapSwitch(kind: MapKind): void {
+  if (targetKind !== kind) return;
+  clearTimeout(revealTimer);
+  targetKind = null;
+  mapTypeControl.setActive(activeKind);
+  setMapSwitchLoading(null);
+  switchError.textContent = `Could not load ${mapTitles[kind]}. Still showing ${mapTitles[activeKind]}.`;
+  switchError.hidden = false;
 }
 
 window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
@@ -230,8 +278,8 @@ window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
   if (target?.ready) syncTarget(target);
 });
 
-const mapTypeControl = createMapTypeControl(stage, activeKind, selectMap);
+mapTypeControl = createMapTypeControl(stage, activeKind, selectMap);
 if (document.body.classList.contains('map-editor')) {
-  createEditorControl(stage, selectedEditorControl, selectEditorControl);
+  editorControl = createEditorControl(stage, selectedEditorControl, selectEditorControl);
 }
 createFrame(activeKind, true);
