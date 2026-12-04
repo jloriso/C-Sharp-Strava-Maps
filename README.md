@@ -68,34 +68,45 @@ while the map is still showing it):
 - Internet access in the browser to load Leaflet, Chart.js, and map tiles from
   public CDNs.
 
-### Run
+### Run the API and Web processes
 
-Copy `gpxworldmap.config.example.json` to `gpxworldmap.config.json`, set the input
-paths, then run:
-
-```sh
-dotnet run --project Web.App
-```
-
-Alternatively, pass positional arguments:
+Copy `gpxworldmap.config.example.json` to `gpxworldmap.config.json` and set the input
+paths. Start the API and Web processes in separate terminals, in that order:
 
 ```sh
-dotnet run --project Web.App -- "path/to/activity-folder" "path/to/activities.csv" \
-  heatmap.html linemap.html weekly-mileage.html
+./run-api.sh
 ```
 
-The first argument is the activity folder. Later arguments can include a CSV path
-in any position; the other positional values set heatmap, line-map, and weekly
-mileage output paths, in that order. Use `--config path/to/other.json` to load a
-configuration file from another location. Positional arguments override values
-from the config file. Use `--no-cache` to ignore the parsed-activity cache for one run.
+Then, in another terminal:
 
-Use `./run.sh` on Linux or `run.bat` on Windows to start the application. Both
-scripts show the reload menu after the server prints its startup URL and stop
-prompt. CSS, TypeScript, and HTML are bundled together, so there is one frontend
-reload option; refresh the browser page to see changes. Frontend pages are reloaded
-from the rebuilt templates without restarting the server. Rebuilding C# or reloading
-all restarts it.
+```sh
+./run-web.sh
+```
+
+On Windows, use `run-api.bat` and `run-web.bat` in separate terminals. The API reads
+the activity folder, CSV, and cache settings and computes the page data. The Web
+process fetches that data over HTTP, serves the site, and opens it in your browser.
+The Web process exits with an explicit connection error if the API is not running.
+
+The API listens at `http://localhost:5080` by default. Set
+`GPXWORLDMAP_API_LISTEN_URL` to change its listen address, and set
+`GPXWORLDMAP_API_URL` in the Web process if it should connect to a different API
+address. The API health check is at `/health`; its OpenAPI document is at
+`/swagger/v1/swagger.json` and the interactive UI is at `/swagger`.
+
+Both launchers accept `--config path/to/other.json` to use a different config file.
+The API also accepts the existing positional activity-folder, CSV, and output-path
+arguments, plus `--no-cache`.
+
+The Web launcher shows a reload menu after the server prints its startup URL.
+CSS, TypeScript, and HTML are bundled together, so there is one frontend reload
+option; refresh the browser page to see changes. Frontend pages are reloaded from
+the rebuilt templates without restarting the Web process. Rebuilding C# or
+reloading all restarts the Web process.
+
+The API computes and caches activity data when it starts. To load changed activity
+files or configuration, restart the API process first, then restart the Web process
+so it fetches the new data.
 
 The app writes the three generated content pages to their configured paths and
 serves those pages plus the Maps page locally. The heatmap and line-map pages are
@@ -147,9 +158,11 @@ revealed in the timeline and its route bounds intersect the current map bounds.
 ### Project layout
 
 ```text
-GpxWorldMap.sln                             # solution containing every project below
+Api.sln                                     # API host and data-processing projects
+Web.sln                                     # Web application and presentation projects
 Directory.Build.props                       # shared target framework / nullable settings
-Web.App/Program.cs                          # entry point: config, page shells, routing
+Api.Host/                                   # HTTP API process; owns config, ingestion, and page data
+Web.App/Program.cs                          # fetches API data; builds page shells and serves the site
 Api.Config/                                 # config models and CLI/config loading
 Api.FileReader/                             # parallel cached file loading; CSV/GPX/TCX/FIT/gzip readers
 Api.Models/                                 # activity metadata, tracks, parsed geometry
@@ -172,10 +185,12 @@ Web.App/Features/Activities/ActivityFeed/   # paged per-activity feed page
 Web.App/Features/Activities/Shared/         # activity card + route map shared by the feed and details dialog
 ```
 
-Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`. All
-activity computation happens in `Api.Processing` (`ActivityIngestion`, then
-`SiteDataBuilder`, which runs the `*DataBuilder`s concurrently and returns finished
-JSON). The web-side C# builder only serializes settings and that data into the page's
+Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`. Activity
+computation happens in the API process: `ActivityIngestion` loads the files, then
+`SiteDataBuilder` runs the `*DataBuilder`s concurrently and returns finished JSON.
+The Web process fetches that result from `/api/v1/site-data`, builds the HTML shells,
+and serves the pages and browser-facing JSON on its own origin. The web-side C#
+builder serializes settings and data into the page's
 `<script id="page-data" type="application/json">{{PAGE_DATA_JSON}}</script>` block
 (via `PageDataBuilder`); all markup and behavior live in TypeScript. Controls are
 typed modules that pages import, e.g. `addBookmarkControl(map, locations, ...)`.

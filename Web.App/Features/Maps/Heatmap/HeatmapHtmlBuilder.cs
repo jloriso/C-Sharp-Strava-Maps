@@ -1,4 +1,3 @@
-using Api.Models;
 using Web.Rendering;
 using Web.App.Features.Maps.Shared;
 
@@ -6,7 +5,7 @@ namespace Web.App.Features.Maps.Heatmap
 {
     /// <summary>Builds the standalone heatmap page by loading the built heatmap.html
     /// (from heatmap.html + heatmap.ts) and injecting its settings. The data file the
-    /// page fetches after it renders comes from HeatmapDataBuilder (Api.Processing).
+    /// page fetches after it renders comes from the API process.
     /// Keep the property names in sync with the HeatmapPageData interface in heatmap.ts.</summary>
     public static class HeatmapHtmlBuilder
     {

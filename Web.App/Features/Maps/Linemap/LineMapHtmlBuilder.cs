@@ -1,4 +1,3 @@
-using Api.Models;
 using Web.Rendering;
 using Web.App.Features.Maps.Shared;
 
@@ -6,7 +5,7 @@ namespace Web.App.Features.Maps.Linemap
 {
     /// <summary>Builds the standalone line map page by loading the built linemap.html
     /// (from linemap.html + linemap.ts) and injecting its settings. The data file the
-    /// page fetches after it renders comes from LineMapDataBuilder (Api.Processing).
+    /// page fetches after it renders comes from the API process.
     /// Keep the property names in sync with the LineMapPageData interface in linemap.ts.</summary>
     public static class LineMapHtmlBuilder
     {

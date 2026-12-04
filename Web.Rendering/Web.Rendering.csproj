@@ -1,7 +1,2 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\Api.Models\Api.Models.csproj" />
-  </ItemGroup>
-
 </Project>

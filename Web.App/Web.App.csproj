@@ -8,12 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Api.Config\Api.Config.csproj" />
-    <ProjectReference Include="..\Api.Models\Api.Models.csproj" />
-    <ProjectReference Include="..\Api.Shared\Api.Shared.csproj" />
     <ProjectReference Include="..\Web.Rendering\Web.Rendering.csproj" />
     <ProjectReference Include="..\Web.Server\Web.Server.csproj" />
-    <ProjectReference Include="..\Api.Processing\Api.Processing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
