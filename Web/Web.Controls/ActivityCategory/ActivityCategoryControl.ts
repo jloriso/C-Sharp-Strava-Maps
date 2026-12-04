@@ -386,7 +386,7 @@ export function addActivityCategoryControl(
     if (!target) return;
     target.activityTypes.push(type);
     removeEmptyCustomCategory(next, source.id);
-    void save(next);
+    void save(next, true);
   }
 
   function createCategory(type: string, untrimmedName: string): void {
