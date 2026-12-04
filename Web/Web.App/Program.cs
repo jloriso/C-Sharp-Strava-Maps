@@ -113,6 +113,20 @@ namespace Web.App
                     DefaultCategoryId: activityType.GetProperty("defaultCategoryId").GetString()
                         ?? throw new JsonException("API activity type value is missing its default category id.")))
                 .ToList();
+            var activitySummaries = siteData.GetProperty("activitySummaries")
+                .EnumerateArray()
+                .Select(activity => new ActivitySummary(
+                    activity.GetProperty("id").GetString()
+                        ?? throw new JsonException("API activity summary is missing its id."),
+                    activity.GetProperty("type").GetString()
+                        ?? throw new JsonException("API activity summary is missing its type."),
+                    activity.GetProperty("name").GetString()
+                        ?? throw new JsonException("API activity summary is missing its name."),
+                    activity.GetProperty("date").ValueKind == JsonValueKind.Null
+                        ? null
+                        : activity.GetProperty("date").GetString(),
+                    activity.GetProperty("hasRoute").GetBoolean()))
+                .ToArray();
             string categoryStorePath = Path.Combine(
                 Path.GetDirectoryName(config.ConfigFilePath) ?? AppContext.BaseDirectory,
                 "activity-categories.json");
@@ -205,7 +219,7 @@ namespace Web.App
                     totalActivities, feedPageUrls, cartoApiKey)
             };
 
-            var categoryRequestHandler = new ActivityCategoryRequestHandler(categoryStore);
+            var categoryRequestHandler = new ActivityCategoryRequestHandler(categoryStore, activitySummaries);
             LocalWebServer.Serve(
                 indexHtml,
                 servedFiles,

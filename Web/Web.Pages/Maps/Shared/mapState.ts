@@ -35,6 +35,7 @@ export function listenForEditorControl(
       const editingActivityTypes = message.control === 'activity-types';
       document.body.classList.toggle('show-bookmark-control', message.control === 'bookmark');
       document.body.classList.toggle('show-activity-type-control', editingActivityTypes);
+      if (!editingActivityTypes) activityCategories?.closeActivityList();
     } else if (message?.type === 'gpxworldmap-set-bookmarks' && isMapLocationList(message.locations)) {
       bookmarks.setLocations(message.locations);
     } else if (message?.type === 'gpxworldmap-set-activity-categories'

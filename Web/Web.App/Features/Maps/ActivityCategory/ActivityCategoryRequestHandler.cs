@@ -4,21 +4,64 @@ using System.Text.Json;
 
 namespace Web.App.Features.Maps.ActivityCategory;
 
-internal sealed class ActivityCategoryRequestHandler(ActivityCategoryStore store)
+internal sealed record ActivitySummary(
+    string Id,
+    string Type,
+    string Name,
+    string? Date,
+    bool HasRoute);
+
+internal sealed record ActivitySummaryPage(
+    IReadOnlyList<ActivitySummary> Activities,
+    int Total,
+    int Offset,
+    int Limit);
+
+internal sealed class ActivityCategoryRequestHandler(
+    ActivityCategoryStore store,
+    IReadOnlyList<ActivitySummary> activities)
 {
     private const string RequestPath = "/api/activity-categories";
+    private const string ActivitiesPath = RequestPath + "/activities";
     private const int MaximumRequestCharacters = 256 * 1024;
+    private const int DefaultPageSize = 20;
+    private const int MaximumPageSize = 40;
 
     public bool Handle(HttpListenerContext context)
     {
-        if (!string.Equals(context.Request.Url?.AbsolutePath, RequestPath, StringComparison.Ordinal))
+        var path = context.Request.Url?.AbsolutePath;
+        if (!string.Equals(path, RequestPath, StringComparison.Ordinal)
+            && !string.Equals(path, ActivitiesPath, StringComparison.Ordinal))
             return false;
 
         if (!IsSameOrigin(context))
             return WriteError(context, HttpStatusCode.Forbidden, "Activity category requests must come from this application.");
 
+        if (string.Equals(path, ActivitiesPath, StringComparison.Ordinal))
+            return HandleActivityPage(context);
+
         if (string.Equals(context.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
-            return WriteJson(context, HttpStatusCode.OK, store.Serialize(store.Load()));
+        {
+            try
+            {
+                return WriteJson(context, HttpStatusCode.OK, store.Serialize(store.Load()));
+            }
+            catch (InvalidDataException ex)
+            {
+                Console.Error.WriteLine($"Couldn't load activity categories: {ex.Message}");
+                return WriteError(context, HttpStatusCode.InternalServerError, "Activity category configuration is invalid.");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Console.Error.WriteLine($"Couldn't load activity categories: {ex.Message}");
+                return WriteError(context, HttpStatusCode.InternalServerError, "Activity categories could not be loaded.");
+            }
+            catch (IOException ex)
+            {
+                Console.Error.WriteLine($"Couldn't load activity categories: {ex.Message}");
+                return WriteError(context, HttpStatusCode.InternalServerError, "Activity categories could not be loaded.");
+            }
+        }
 
         if (!string.Equals(context.Request.HttpMethod, "PUT", StringComparison.OrdinalIgnoreCase))
         {
@@ -65,6 +108,53 @@ internal sealed class ActivityCategoryRequestHandler(ActivityCategoryStore store
             Console.Error.WriteLine($"Couldn't save activity categories: {ex.Message}");
             return WriteError(context, HttpStatusCode.InternalServerError, "Activity categories could not be saved.");
         }
+    }
+
+    private bool HandleActivityPage(HttpListenerContext context)
+    {
+        if (!string.Equals(context.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Headers["Allow"] = "GET";
+            return WriteError(context, HttpStatusCode.MethodNotAllowed, "Use GET to load activities.");
+        }
+
+        string? type = context.Request.QueryString["type"];
+        if (string.IsNullOrWhiteSpace(type))
+            return WriteError(context, HttpStatusCode.BadRequest, "An activity type is required.");
+
+        if (!TryQueryInt(context, "offset", 0, int.MaxValue, out int offset)
+            || !TryQueryInt(context, "limit", DefaultPageSize, MaximumPageSize, out int limit))
+            return WriteError(context, HttpStatusCode.BadRequest,
+                $"Activity page offset must be non-negative and limit must be between 1 and {MaximumPageSize}.");
+
+        var matching = activities
+            .Where(activity => string.Equals(activity.Type, type, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(activity => activity.Date, StringComparer.Ordinal)
+            .ThenByDescending(activity => activity.Id, StringComparer.Ordinal)
+            .ToList();
+        var page = new ActivitySummaryPage(matching.Skip(offset).Take(limit).ToArray(), matching.Count, offset, limit);
+        return WriteJson(context, HttpStatusCode.OK, JsonSerializer.Serialize(page, new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        }));
+    }
+
+    private static bool TryQueryInt(
+        HttpListenerContext context,
+        string key,
+        int defaultValue,
+        int maximum,
+        out int value)
+    {
+        string? raw = context.Request.QueryString[key];
+        if (raw is null)
+        {
+            value = defaultValue;
+            return true;
+        }
+
+        return int.TryParse(raw, out value) && value >= 0 && value <= maximum
+            && (key != "limit" || value > 0);
     }
 
     private static bool IsSameOrigin(HttpListenerContext context)

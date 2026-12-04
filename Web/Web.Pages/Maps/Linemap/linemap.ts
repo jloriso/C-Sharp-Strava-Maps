@@ -185,6 +185,11 @@ function showActivities(data: LineMapData): void {
     if (visible) visibleTypes.add(type);
     else visibleTypes.delete(type);
 
+    if (isEditor && hasTimeline) {
+      syncAllActivities();
+      return;
+    }
+
     if (hasTimeline) {
       syncVisibleActivities();
       return;
@@ -256,6 +261,7 @@ function showActivities(data: LineMapData): void {
       settings.activityTypeValues.map(activityType => activityType.type),
       categories,
       saveCategories,
+      activityDetails.open,
     );
     listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, activityCategoryControl, applyCategories);
     listenForMapState(map, undefined, activityTypeControl, baseLayerControl);

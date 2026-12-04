@@ -3,6 +3,7 @@ import '../Shared/mapPage.css';
 import { addActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import { addActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
 import { addActivityCategoryControl } from '../../../Web.Controls/ActivityCategory/ActivityCategoryControl';
+import { createActivityDetailsControl } from '../../../Web.Controls/ActivityDetails/ActivityDetailsControl';
 import { addBookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkControl';
 import { addHomeControl } from '../../../Web.Controls/Home/HomeControl';
 import { createTimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
@@ -50,6 +51,10 @@ const { dataUrl, settings } = readPageData<HeatmapPageData>();
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
 const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
+const activityDetails = createActivityDetailsControl(
+  'activity-feed/activities/{id}.json',
+  settings.tileUrlQuery,
+);
 const bookmarks = addBookmarkControl(map, settings.locations, {
   editable: isEditor,
   onLocationsChanged: postBookmarksToParent,
@@ -141,6 +146,7 @@ function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData
       settings.activityTypeValues.map(activityType => activityType.type),
       categories,
       saveCategories,
+      activityDetails.open,
     );
     renderEditorLayers();
     listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, activityCategoryControl, applyCategories);

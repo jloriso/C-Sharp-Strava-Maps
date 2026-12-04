@@ -28,6 +28,17 @@ public static class Program
                     type,
                     ActivityCategory.CategoryForType(type).ToLowerInvariant()))
                 .ToArray(),
+            activities.WeeklyMileageTracks
+                .GroupBy(track => track.ActivityId, StringComparer.Ordinal)
+                .Select(group => group.First())
+                .Where(track => !string.IsNullOrWhiteSpace(track.Type))
+                .Select(track => new ActivitySummaryResponse(
+                    track.ActivityId,
+                    track.Type.Trim(),
+                    string.IsNullOrWhiteSpace(track.Name) ? track.ActivityId : track.Name,
+                    track.ActivityDate?.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    track.Segments.Count > 0))
+                .ToArray(),
             ParseJson(builtData.Heatmap.DataJson),
             ParseJson(builtData.LineMap.DataJson),
             new WeeklyMileageResponse(

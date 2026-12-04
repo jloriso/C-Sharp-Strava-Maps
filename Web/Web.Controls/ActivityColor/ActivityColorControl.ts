@@ -61,7 +61,15 @@ export function addActivityColorControl(
       colorPalette.setAttribute('aria-label', `${activity.name ?? activity.type} color choices`);
       colorPalette.hidden = true;
 
-      for (const choice of activityColorPalette) {
+      const paletteChoices = activityColorPalette.slice(0, 24);
+      if (!paletteChoices.some(choice => choice.color === activity.color.toLowerCase())) {
+        paletteChoices[paletteChoices.length - 1] = {
+          name: 'Current category color',
+          color: activity.color.toLowerCase(),
+        };
+      }
+
+      for (const choice of paletteChoices) {
         const option = document.createElement('button');
         const optionLabel = `${choice.name} (${choice.color})`;
         const colorUsedByOtherType = currentTypes.some(other =>
