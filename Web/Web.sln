@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Web.Rendering", "Web.Render
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Web.Server", "Web.Server\Web.Server.csproj", "{D6DDC25C-00CB-4DD1-8104-C64BA086A8FE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Web.Pages", "Web.Pages\Web.Pages.csproj", "{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{D6DDC25C-00CB-4DD1-8104-C64BA086A8FE}.Release|x64.Build.0 = Release|Any CPU
 		{D6DDC25C-00CB-4DD1-8104-C64BA086A8FE}.Release|x86.ActiveCfg = Release|Any CPU
 		{D6DDC25C-00CB-4DD1-8104-C64BA086A8FE}.Release|x86.Build.0 = Release|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Debug|x64.Build.0 = Debug|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Debug|x86.Build.0 = Debug|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Release|x64.ActiveCfg = Release|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Release|x64.Build.0 = Release|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Release|x86.ActiveCfg = Release|Any CPU
+		{89C482D6-F8C1-46AB-BE60-5BB8F5F93AC3}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

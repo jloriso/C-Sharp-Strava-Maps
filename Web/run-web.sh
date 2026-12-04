@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 printf 'This starts the Web process. Start ./Api/run-api.sh in another terminal first.\n'
-export GPXWORLDMAP_TEMPLATE_DIR="$REPO_ROOT/Web/Web.App/dist"
+export GPXWORLDMAP_TEMPLATE_DIR="$REPO_ROOT/Web/Web.Pages/dist"
 READY_FILE="${TMPDIR:-/tmp}/gpxworldmap-ready-$$"
 export GPXWORLDMAP_READY_FILE="$READY_FILE"
 

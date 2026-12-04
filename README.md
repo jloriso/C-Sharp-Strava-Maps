@@ -167,26 +167,26 @@ Api/Api.FileReader/                         # parallel cached file loading; CSV/
 Api/Api.Models/                             # activity metadata, tracks, parsed geometry
 Api/Api.Processing/                         # CSV join, track assembly, and all page data builders
 Api/Api.Shared/                             # activity IDs, categories, distance
-Web/Web.App/Program.cs                      # fetches API data; builds page shells and serves the site
+Web/Web.App/Program.cs                      # fetches API data and serves the site
+Web/Web.App/Features/Controls/Bookmark/     # bookmark persistence and HTTP request handler
+Web/Web.Pages/                              # page builders and frontend page source
+Web/Web.Pages/Index/                        # root shell page and navigation
+Web/Web.Pages/Features/Shared/              # shared TS types, page-data reader, iframe messages
+Web/Web.Pages/Features/Controls/<Name>/     # page controls
+Web/Web.Pages/Features/Charts/WeeklyMileage/ # mileage chart builder and page
+Web/Web.Pages/Features/Maps/                # map pages, shared map behavior, and switcher
+Web/Web.Pages/Features/Activities/           # activity feed and shared activity card
+Web/Web.Pages/package.json, tsconfig.json   # frontend (TypeScript + Vite) build
+Web/Web.Pages/vite.config.ts                # Vite config (single-file HTML output)
+Web/Web.Pages/scripts/build-pages.mjs       # builds page templates into dist/
 Web/Web.Rendering/                          # HTML template loader and page data builder
 Web/Web.Server/                             # local HTTP server and browser launch
-Web/Web.App/package.json, tsconfig.json     # frontend (TypeScript + Vite) build
-Web/Web.App/vite.config.ts                  # shared Vite config (single-file HTML output)
-Web/Web.App/scripts/build-pages.mjs         # builds each page into Web/Web.App/dist/
-Web/Web.App/Index/                          # root shell page with one app navigation
-Web/Web.App/Features/Shared/                # shared TS types, page-data reader, iframe messages
-Web/Web.App/Features/Controls/<Name>/       # one folder per control (<Name>Control.ts + .css)
-Web/Web.App/Features/Charts/WeeklyMileage/  # mileage chart builder and page
-Web/Web.App/Features/Maps/Shared/           # base map setup and shared map settings
-Web/Web.App/Features/Maps/Heatmap/          # chronological heatmap page
-Web/Web.App/Features/Maps/Linemap/          # chronological route page
-Web/Web.App/Features/Maps/MapSwitcher/      # map toggle wrapper page
-Web/Web.App/Features/Activities/ActivityFeed/ # paged per-activity feed page
-Web/Web.App/Features/Activities/Shared/     # activity card + route map shared by the feed and details dialog
 ```
 
-Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`. Activity
-computation happens in the API process: `ActivityIngestion` loads the files, then
+`Web.Pages` owns the Charts, Maps, and Activities page builders and frontend assets,
+plus shared page controls and the root index shell. Each page is an `.html` + `.ts`
+(+ `.css`) next to its C# `*HtmlBuilder`. Activity computation happens in the API
+process: `ActivityIngestion` loads the files, then
 `SiteDataBuilder` runs the `*DataBuilder`s concurrently and returns finished JSON.
 The Web process fetches that result from `/api/v1/site-data`, builds the HTML shells,
 and serves the pages and browser-facing JSON on its own origin. The web-side C#
@@ -198,7 +198,7 @@ typed modules that pages import, e.g. `addBookmarkControl(map, locations, ...)`.
 ### Frontend development
 
 Building `Web/Web.App` (or `Web/Web.sln`) compiles the frontend automatically. To
-work on the TypeScript directly, run these from `Web/Web.App/`:
+work on the TypeScript directly, run these from `Web/Web.Pages/`:
 
 ```sh
 npm install          # first time only
@@ -220,6 +220,6 @@ the npm step.
 - Change line-map grid size and frequency tiers in
   `Api/Api.Processing/Linemap/LineMapDataBuilder.cs`.
 - Change the mileage chart window and navigation step in
-  `Web/Web.App/Features/Charts/WeeklyMileage/weeklymileage.ts`.
+  `Web/Web.Pages/Features/Charts/WeeklyMileage/weeklymileage.ts`.
 - Change the activity feed page size and route simplification tolerance in
   `Api/Api.Processing/ActivityFeed/ActivityFeedDataBuilder.cs`.

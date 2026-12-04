@@ -4,7 +4,7 @@ setlocal
 pushd "%~dp0.."
 set "SCRIPT_DIR=%CD%"
 set "APP_ARGS=%*"
-set "GPXWORLDMAP_TEMPLATE_DIR=%CD%\Web\Web.App\dist"
+set "GPXWORLDMAP_TEMPLATE_DIR=%CD%\Web\Web.Pages\dist"
 set "GPXWORLDMAP_READY_FILE=%TEMP%\gpxworldmap-ready-%RANDOM%-%RANDOM%.tmp"
 
 echo This starts the Web process. Start Api\run-api.bat in another terminal first.
