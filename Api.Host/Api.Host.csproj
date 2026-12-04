@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Api.Config\Api.Config.csproj" />
+    <ProjectReference Include="..\Api.Processing\Api.Processing.csproj" />
+    <ProjectReference Include="..\Api.Shared\Api.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

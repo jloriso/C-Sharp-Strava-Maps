@@ -1,0 +1,10 @@
+@baseUrl = http://localhost:5080
+
+### Check API readiness
+GET {{baseUrl}}/health
+
+### Get the precomputed website data
+GET {{baseUrl}}/api/v1/site-data
+
+### View the API description
+GET {{baseUrl}}/swagger/v1/swagger.json
