@@ -128,7 +128,8 @@ internal sealed class ActivityCategoryRequestHandler(
                 $"Activity page offset must be non-negative and limit must be between 1 and {MaximumPageSize}.");
 
         var matching = activities
-            .Where(activity => string.Equals(activity.Type, type, StringComparison.OrdinalIgnoreCase))
+            .Where(activity => activity.HasRoute
+                && string.Equals(activity.Type, type, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(activity => activity.Date, StringComparer.Ordinal)
             .ThenByDescending(activity => activity.Id, StringComparer.Ordinal)
             .ToList();

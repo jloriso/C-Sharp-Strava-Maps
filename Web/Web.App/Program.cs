@@ -127,6 +127,13 @@ namespace Web.App
                         : activity.GetProperty("date").GetString(),
                     activity.GetProperty("hasRoute").GetBoolean()))
                 .ToArray();
+            var mapActivityTypes = activitySummaries
+                .Where(activity => activity.HasRoute)
+                .Select(activity => activity.Type)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var mappedActivityTypeValues = activityTypeValues
+                .Where(activityType => mapActivityTypes.Contains(activityType.Type))
+                .ToList();
             string categoryStorePath = Path.Combine(
                 Path.GetDirectoryName(config.ConfigFilePath) ?? AppContext.BaseDirectory,
                 "activity-categories.json");
@@ -150,9 +157,9 @@ namespace Web.App
             const string activitiesHref = "activities.html";
 
             string heatmapHtml = HeatmapHtmlBuilder.BuildHtml(
-                heatmapDataHref, initialMapCategories, activityTypeValues, locations, cartoApiKey);
+                heatmapDataHref, initialMapCategories, mappedActivityTypeValues, locations, cartoApiKey);
             string linemapHtml = LineMapHtmlBuilder.BuildHtml(
-                lineMapDataHref, initialMapCategories, activityTypeValues, locations, cartoApiKey, ActivityUrlTemplate);
+                lineMapDataHref, initialMapCategories, mappedActivityTypeValues, locations, cartoApiKey, ActivityUrlTemplate);
 
             string weeklyMileageHtml = WeeklyMileageHtmlBuilder.BuildHtml(
                 weeksJson, seriesByTypeJson, activitiesByWeekJson, categoryColors,
@@ -208,9 +215,9 @@ namespace Web.App
                     weeksJson, seriesByTypeJson, activitiesByWeekJson,
                     categoryColors, ActivityUrlTemplate, cartoApiKey),
                 [heatmapHref] = () => HeatmapHtmlBuilder.BuildHtml(
-                    heatmapDataHref, ToMapCategories(categoryStore.Load()), activityTypeValues, locations, cartoApiKey),
+                    heatmapDataHref, ToMapCategories(categoryStore.Load()), mappedActivityTypeValues, locations, cartoApiKey),
                 [lineMapHref] = () => LineMapHtmlBuilder.BuildHtml(
-                    lineMapDataHref, ToMapCategories(categoryStore.Load()), activityTypeValues, locations, cartoApiKey,
+                    lineMapDataHref, ToMapCategories(categoryStore.Load()), mappedActivityTypeValues, locations, cartoApiKey,
                     ActivityUrlTemplate),
                 [mapsHref] = () => MapSwitcherHtmlBuilder.BuildHtml(heatmapHref, lineMapHref),
                 [mapEditorPath] = () => MapSwitcherHtmlBuilder.BuildHtml(

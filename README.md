@@ -23,9 +23,10 @@ the app navigation once and displays one content page at a time.
   map center and zoom, remove bookmarks, or drag them to change their order. Changes are saved
   immediately; duplicate names and locations are rejected. Activity Types shows category
   toggles at bottom left, color palettes at top right, and collapsible raw CSV activity-type
-  lists at bottom right. Click a raw type to open its activity list; the first 20 summaries
-  load on demand, with a Load more button for subsequent pages. From the top of the popup,
-  add the type to an existing category or create a category. Categories and their unique
+  lists at bottom right. Click a raw type to open its activity list; the first 20 map-backed
+  activities load on demand, with previews fetched as they enter view and a Load more button
+  for subsequent pages. Types without any mapped activities are not offered. From the top
+  of the popup, add the type to an existing category or create a category. Categories and their unique
   colors are saved in `activity-categories.json` beside the Web config; changes synchronize
   between Heatmap and Line Map and affect map colors/visibility, not charts or the activity
   feed. The color palette is limited to 24 choices (four rows), with each swatch's name and

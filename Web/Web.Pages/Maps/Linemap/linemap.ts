@@ -261,7 +261,7 @@ function showActivities(data: LineMapData): void {
       settings.activityTypeValues.map(activityType => activityType.type),
       categories,
       saveCategories,
-      activityDetails.open,
+      settings.tileUrlQuery,
     );
     listenForEditorControl(bookmarks, activityTypeControl, activityColorControl, activityCategoryControl, applyCategories);
     listenForMapState(map, undefined, activityTypeControl, baseLayerControl);

@@ -1,6 +1,7 @@
 import './ActivityCategoryControl.css';
 import '../Shared/legend.css';
 import { findUnusedActivityColor } from '../ActivityColor/ActivityColorPalette';
+import { addBaseTiles } from '../../Web.Pages/Maps/Shared/baseMap';
 import type { ActivityCategory } from '../../Web.Pages/Features/Shared/types';
 
 const pageSize = 20;
@@ -32,7 +33,7 @@ export function addActivityCategoryControl(
   activityTypes: string[],
   categories: ActivityCategory[],
   onCategoriesChanged: (categories: ActivityCategory[]) => Promise<void>,
-  onOpenActivity: (activityId: string) => void,
+  tileUrlQuery: string,
 ): ActivityCategoryControl {
   let currentCategories = cloneCategories(categories);
   let container: HTMLElement | undefined;
@@ -47,10 +48,16 @@ export function addActivityCategoryControl(
   let loadMoreButton: HTMLButtonElement | undefined;
   let categorySelect: HTMLSelectElement | undefined;
   let categoryNameInput: HTMLInputElement | undefined;
-  const dialog = document.createElement('dialog');
+  const dialogDocument = window.parent === window ? document : window.parent.document;
+  const previewMaps = new Set<L.Map>();
+  const previewRequests = new Set<AbortController>();
+  const previewActivities = new WeakMap<Element, ActivitySummary>();
+  let previewObserver: IntersectionObserver | undefined;
+  installParentStyles(dialogDocument);
+  const dialog = dialogDocument.createElement('dialog');
   dialog.className = 'activity-category-dialog';
   dialog.setAttribute('aria-label', 'Activity type details');
-  document.body.append(dialog);
+  dialogDocument.body.append(dialog);
 
   const control = new L.Control({ position: 'bottomright' });
   control.onAdd = () => {
@@ -61,10 +68,10 @@ export function addActivityCategoryControl(
   };
   control.addTo(map);
 
-  const dialogHeader = document.createElement('header');
+  const dialogHeader = dialogDocument.createElement('header');
   dialogHeader.className = 'activity-category-dialog-header';
-  const heading = document.createElement('h2');
-  const closeButton = document.createElement('button');
+  const heading = dialogDocument.createElement('h2');
+  const closeButton = dialogDocument.createElement('button');
   closeButton.type = 'button';
   closeButton.className = 'activity-category-close';
   closeButton.setAttribute('aria-label', 'Close activity list');
@@ -72,13 +79,13 @@ export function addActivityCategoryControl(
   closeButton.addEventListener('click', () => dialog.close());
   dialogHeader.append(heading, closeButton);
 
-  const assignment = document.createElement('div');
+  const assignment = dialogDocument.createElement('div');
   assignment.className = 'activity-category-assignment';
-  const existingGroup = document.createElement('div');
+  const existingGroup = dialogDocument.createElement('div');
   existingGroup.className = 'activity-category-assignment-row';
-  categorySelect = document.createElement('select');
+  categorySelect = dialogDocument.createElement('select');
   categorySelect.setAttribute('aria-label', 'Add activity type to existing category');
-  const moveButton = document.createElement('button');
+  const moveButton = dialogDocument.createElement('button');
   moveButton.type = 'button';
   moveButton.textContent = 'Add to category';
   moveButton.addEventListener('click', () => {
@@ -86,14 +93,14 @@ export function addActivityCategoryControl(
   });
   existingGroup.append(categorySelect, moveButton);
 
-  const createGroup = document.createElement('div');
+  const createGroup = dialogDocument.createElement('div');
   createGroup.className = 'activity-category-assignment-row';
-  categoryNameInput = document.createElement('input');
+  categoryNameInput = dialogDocument.createElement('input');
   categoryNameInput.type = 'text';
   categoryNameInput.maxLength = 40;
   categoryNameInput.placeholder = 'New category name';
   categoryNameInput.setAttribute('aria-label', 'New category name');
-  const createButton = document.createElement('button');
+  const createButton = dialogDocument.createElement('button');
   createButton.type = 'button';
   createButton.textContent = 'Create category';
   createButton.addEventListener('click', () => {
@@ -102,15 +109,15 @@ export function addActivityCategoryControl(
   createGroup.append(categoryNameInput, createButton);
   assignment.append(existingGroup, createGroup);
 
-  list = document.createElement('div');
+  list = dialogDocument.createElement('div');
   list.className = 'activity-category-activity-list';
   list.setAttribute('aria-live', 'polite');
-  const footer = document.createElement('footer');
+  const footer = dialogDocument.createElement('footer');
   footer.className = 'activity-category-dialog-footer';
-  dialogStatus = document.createElement('span');
+  dialogStatus = dialogDocument.createElement('span');
   dialogStatus.className = 'activity-category-status';
   dialogStatus.setAttribute('role', 'status');
-  loadMoreButton = document.createElement('button');
+  loadMoreButton = dialogDocument.createElement('button');
   loadMoreButton.type = 'button';
   loadMoreButton.textContent = 'Load more activities';
   loadMoreButton.hidden = true;
@@ -122,6 +129,12 @@ export function addActivityCategoryControl(
   });
   dialog.addEventListener('close', () => {
     requestId++;
+    previewObserver?.disconnect();
+    previewObserver = undefined;
+    previewRequests.forEach(controller => controller.abort());
+    previewRequests.clear();
+    previewMaps.forEach(mapPreview => mapPreview.remove());
+    previewMaps.clear();
   });
 
   return {
@@ -156,20 +169,21 @@ export function addActivityCategoryControl(
       categoryName.textContent = category.name;
       const count = document.createElement('span');
       count.className = 'activity-category-count';
-      count.textContent = String(category.activityTypes.length);
+      const visibleTypes = category.activityTypes.filter(type => activityTypes.includes(type));
+      count.textContent = String(visibleTypes.length);
       summary.append(color, categoryName, count);
       details.append(summary);
 
       const itemList = document.createElement('div');
       itemList.className = 'activity-category-items';
-      if (category.activityTypes.length === 0) {
+      if (visibleTypes.length === 0) {
         const empty = document.createElement('span');
         empty.className = 'activity-category-empty';
-        empty.textContent = 'No activity types';
+        empty.textContent = 'No mapped activity types';
         itemList.append(empty);
       }
 
-      for (const type of category.activityTypes) {
+      for (const type of visibleTypes) {
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'activity-category-item';
@@ -208,7 +222,7 @@ export function addActivityCategoryControl(
     const currentCategory = currentCategories.find(category => category.activityTypes.includes(type));
     categorySelect.replaceChildren();
     for (const category of currentCategories) {
-      const option = document.createElement('option');
+      const option = dialogDocument.createElement('option');
       option.value = category.id;
       option.textContent = category.name;
       categorySelect.append(option);
@@ -236,9 +250,13 @@ export function addActivityCategoryControl(
       if (currentRequest !== requestId || activeType !== params.get('type')) return;
 
       if (reset) list.replaceChildren();
-      page.activities.forEach(activity => list?.append(createActivityRow(activity)));
+      page.activities.forEach(activity => {
+        const row = createActivityRow(activity);
+        list?.append(row);
+        observeActivityPreview(row, activity);
+      });
       if (reset && page.activities.length === 0) {
-        const empty = document.createElement('p');
+        const empty = dialogDocument.createElement('p');
         empty.className = 'activity-category-empty';
         empty.textContent = 'No activities were found for this type.';
         list.append(empty);
@@ -260,36 +278,100 @@ export function addActivityCategoryControl(
   }
 
   function createActivityRow(activity: ActivitySummary): HTMLElement {
-    const row = document.createElement('article');
+    const row = dialogDocument.createElement('article');
     row.className = 'activity-category-activity';
-    const content = document.createElement('div');
+    const content = dialogDocument.createElement('div');
     content.className = 'activity-category-activity-copy';
-    const name = document.createElement('strong');
+    const name = dialogDocument.createElement('strong');
     name.textContent = activity.name;
-    const date = document.createElement('time');
+    const date = dialogDocument.createElement('time');
     date.textContent = activity.date
       ? new Date(activity.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
       : 'No date';
     content.append(name, date);
-    row.append(content);
-
-    if (activity.hasRoute) {
-      const openButton = document.createElement('button');
-      openButton.type = 'button';
-      openButton.textContent = 'Details';
-      openButton.setAttribute('aria-label', `View details for ${activity.name}`);
-      openButton.addEventListener('click', () => {
-        dialog.close();
-        onOpenActivity(activity.id);
-      });
-      row.append(openButton);
-    } else {
-      const noRoute = document.createElement('span');
-      noRoute.className = 'activity-category-no-route';
-      noRoute.textContent = 'No route';
-      row.append(noRoute);
-    }
+    const preview = dialogDocument.createElement('div');
+    preview.className = 'activity-category-map-preview';
+    preview.setAttribute('role', 'img');
+    preview.setAttribute('aria-label', `Map preview of ${activity.name}`);
+    preview.textContent = 'Loading map preview…';
+    row.append(content, preview);
+    previewActivities.set(preview, activity);
     return row;
+  }
+
+  function observeActivityPreview(row: HTMLElement, activity: ActivitySummary): void {
+    const preview = row.querySelector<HTMLElement>('.activity-category-map-preview');
+    if (!preview) return;
+    previewActivities.set(preview, activity);
+    if (!previewObserver) {
+      const Observer = dialogDocument.defaultView?.IntersectionObserver;
+      if (!Observer) {
+        void loadMapPreview(preview, activity);
+        return;
+      }
+      previewObserver = new Observer(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          previewObserver?.unobserve(entry.target);
+          const item = previewActivities.get(entry.target);
+          if (item) void loadMapPreview(entry.target as HTMLElement, item);
+        }
+      }, { root: dialog, rootMargin: '120px' });
+    }
+    previewObserver.observe(preview);
+  }
+
+  async function loadMapPreview(preview: HTMLElement, activity: ActivitySummary): Promise<void> {
+    const currentRequest = requestId;
+    const controller = new AbortController();
+    let mapPreview: L.Map | undefined;
+    previewRequests.add(controller);
+    try {
+      const response = await fetch(`/activity-feed/activities/${encodeURIComponent(activity.id)}.json`, {
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const detail: unknown = await response.json();
+      if (!isRouteDetails(detail)) throw new Error('The activity has no route map data.');
+      if (currentRequest !== requestId || !dialog.open) return;
+
+      preview.replaceChildren();
+      const previewMap = L.map(preview, {
+        zoomControl: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        dragging: false,
+        touchZoom: false,
+      });
+      mapPreview = previewMap;
+      addBaseTiles(previewMap, tileUrlQuery);
+      const color = currentCategories.find(category => category.activityTypes.includes(activity.type))?.color
+        ?? '#3388ff';
+      const bounds = L.latLngBounds([]);
+      for (const segment of detail.segments) {
+        const points: L.LatLngTuple[] = [];
+        for (let index = 0; index + 1 < segment.length; index += 2) {
+          const point: L.LatLngTuple = [segment[index], segment[index + 1]];
+          points.push(point);
+          bounds.extend(point);
+        }
+        if (points.length > 1) L.polyline(points, { color, weight: 3, opacity: 0.9 }).addTo(previewMap);
+      }
+      if (!bounds.isValid()) throw new Error('The activity route is empty.');
+      previewMap.fitBounds(bounds, { padding: [8, 8], maxZoom: 14, animate: false });
+      previewMaps.add(previewMap);
+      requestAnimationFrame(() => previewMap.invalidateSize({ pan: false }));
+    } catch (error) {
+      if (controller.signal.aborted || currentRequest !== requestId) return;
+      mapPreview?.remove();
+      console.error(`Could not load map preview for ${activity.name}.`, error);
+      preview.textContent = 'Map preview unavailable.';
+      preview.classList.add('is-error');
+    } finally {
+      previewRequests.delete(controller);
+    }
   }
 
   function moveType(type: string, targetId: string): void {
@@ -328,7 +410,7 @@ export function addActivityCategoryControl(
       next.push({ id: `custom-${crypto.randomUUID()}`, name, color, activityTypes: [type] });
       if (source) removeEmptyCustomCategory(next, source.id);
       if (categoryNameInput) categoryNameInput.value = '';
-      void save(next);
+      void save(next, true);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not create category.');
     }
@@ -342,7 +424,7 @@ export function addActivityCategoryControl(
     }
   }
 
-  async function save(next: ActivityCategory[]): Promise<void> {
+  async function save(next: ActivityCategory[], closeAfterSave = false): Promise<void> {
     if (saving) return;
     saving = true;
     moveButton.disabled = true;
@@ -351,6 +433,7 @@ export function addActivityCategoryControl(
     try {
       await onCategoriesChanged(next);
       setStatus('Categories saved.');
+      if (closeAfterSave) dialog.close();
     } catch (error) {
       console.error('Could not save activity categories.', error);
       setStatus(error instanceof Error
@@ -393,4 +476,49 @@ async function responseError(response: Response): Promise<string> {
 
 function cloneCategories(categories: ActivityCategory[]): ActivityCategory[] {
   return categories.map(category => ({ ...category, activityTypes: category.activityTypes.slice() }));
+}
+
+function isRouteDetails(value: unknown): value is { segments: number[][] } {
+  if (typeof value !== 'object' || value === null || !('segments' in value) || !Array.isArray(value.segments))
+    return false;
+  return value.segments.some(segment => Array.isArray(segment)
+    && segment.length >= 4
+    && segment.length % 2 === 0
+    && segment.every(coordinate => typeof coordinate === 'number' && Number.isFinite(coordinate)));
+}
+
+function installParentStyles(dialogDocument: Document): void {
+  if (dialogDocument.getElementById('activity-category-portal-style')) return;
+
+  const style = dialogDocument.createElement('style');
+  style.id = 'activity-category-portal-style';
+  let scopedCss = '';
+  for (const sheet of Array.from(document.styleSheets)) {
+    if (!(sheet.ownerNode instanceof HTMLStyleElement)) continue;
+    scopedCss += activityCategoryRules(sheet.cssRules);
+  }
+  style.textContent = scopedCss;
+  dialogDocument.head.append(style);
+
+  const leafletStylesheet = document.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="leaflet.css"]');
+  if (leafletStylesheet && !Array.from(dialogDocument.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
+    .some(link => link.href === leafletStylesheet.href)) {
+    const parentLeafletStylesheet = dialogDocument.createElement('link');
+    parentLeafletStylesheet.rel = 'stylesheet';
+    parentLeafletStylesheet.href = leafletStylesheet.href;
+    dialogDocument.head.append(parentLeafletStylesheet);
+  }
+}
+
+function activityCategoryRules(rules: CSSRuleList): string {
+  let result = '';
+  for (const rule of Array.from(rules)) {
+    if (rule instanceof CSSStyleRule) {
+      if (rule.selectorText.includes('.activity-category-')) result += `${rule.cssText}\n`;
+    } else if (rule instanceof CSSMediaRule) {
+      const nestedRules = activityCategoryRules(rule.cssRules);
+      if (nestedRules) result += `@media ${rule.conditionText} {${nestedRules}}\n`;
+    }
+  }
+  return result;
 }
