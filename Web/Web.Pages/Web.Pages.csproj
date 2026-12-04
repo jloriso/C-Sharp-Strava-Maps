@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Web.Controls\Web.Controls.csproj" />
+    <ProjectReference Include="..\Web.Rendering\Web.Rendering.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RollForward>LatestMajor</RollForward>
+    <AssemblyName>GpxWorldMap</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Web.Pages\Web.Pages.csproj" />
+    <ProjectReference Include="..\Web.Rendering\Web.Rendering.csproj" />
+    <ProjectReference Include="..\Web.Server\Web.Server.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Features\Controls\Bookmark\bookmarks.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    Client-side pages (TypeScript + Vite) live in Web.Pages. `npm run build`
+    type-checks them and emits one
+    self-contained HTML file per page into Web.Pages/dist/, which is copied to
+    the output directory and loaded at runtime by HtmlTemplateLoader.
+    Set -p:SkipClientBuild=true to skip the npm build (e.g. when dist/ is already current).
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;dist/**</DefaultItemExcludes>
+    <ClientBuildStamp>..\Web.Pages\dist\.build-stamp</ClientBuildStamp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ClientSource Include="..\Web.Pages\package.json;..\Web.Pages\package-lock.json;..\Web.Pages\tsconfig.json;..\Web.Pages\vite.config.ts;..\Web.Pages\scripts/**" />
+    <ClientSource Include="..\Web.Pages\Index/**/*.html;..\Web.Pages\Index/**/*.ts;..\Web.Pages\Index/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Activities/**/*.html;..\Web.Pages\Activities/**/*.ts;..\Web.Pages\Activities/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Charts/**/*.html;..\Web.Pages\Charts/**/*.ts;..\Web.Pages\Charts/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Maps/**/*.html;..\Web.Pages\Maps/**/*.ts;..\Web.Pages\Maps/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Features\Shared/**/*.ts;..\Web.Pages\Features\Shared/**/*.css" />
+    <ClientSource Include="..\Web.Controls\**\*.ts;..\Web.Controls\**\*.css" />
+  </ItemGroup>
+
+  <Target Name="ClientNpmInstall" BeforeTargets="ClientBuild" Condition="'$(SkipClientBuild)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Exec Command="node --version" ContinueOnError="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(NodeExitCode)' != '0'" Text="Node.js is required to build the web pages. Install it from https://nodejs.org and rebuild." />
+    <Exec Command="node scripts/ensure-dependencies.mjs" WorkingDirectory="$(MSBuildProjectDirectory)\..\Web.Pages" />
+  </Target>
+
+  <Target Name="ClientBuild" BeforeTargets="AssignTargetPaths" Condition="'$(SkipClientBuild)' != 'true' And '$(DesignTimeBuild)' != 'true'" Inputs="@(ClientSource)" Outputs="$(ClientBuildStamp)">
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)\..\Web.Pages" />
+    <Touch Files="$(ClientBuildStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="IncludeClientOutput" AfterTargets="ClientBuild" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <_ClientOutput Include="..\Web.Pages\dist\**\*.html" />
+      <Content Include="@(_ClientOutput)" TargetPath="%(_ClientOutput.RecursiveDir)%(_ClientOutput.Filename)%(_ClientOutput.Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

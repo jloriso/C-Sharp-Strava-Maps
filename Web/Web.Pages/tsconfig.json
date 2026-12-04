@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "leaflet", "leaflet.heat"],
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "allowUmdGlobalAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "Index/**/*.ts",
+    "Activities/**/*.ts",
+    "Charts/**/*.ts",
+    "Maps/**/*.ts",
+    "Features/**/*.ts",
+    "../Web.Controls/**/*.ts",
+    "vite.config.ts"
+  ]
+}
