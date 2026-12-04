@@ -32,7 +32,11 @@
   <ItemGroup>
     <ClientSource Include="..\Web.Pages\package.json;..\Web.Pages\package-lock.json;..\Web.Pages\tsconfig.json;..\Web.Pages\vite.config.ts;..\Web.Pages\scripts/**" />
     <ClientSource Include="..\Web.Pages\Index/**/*.html;..\Web.Pages\Index/**/*.ts;..\Web.Pages\Index/**/*.css" />
-    <ClientSource Include="..\Web.Pages\Features/**/*.html;..\Web.Pages\Features/**/*.ts;..\Web.Pages\Features/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Activities/**/*.html;..\Web.Pages\Activities/**/*.ts;..\Web.Pages\Activities/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Charts/**/*.html;..\Web.Pages\Charts/**/*.ts;..\Web.Pages\Charts/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Maps/**/*.html;..\Web.Pages\Maps/**/*.ts;..\Web.Pages\Maps/**/*.css" />
+    <ClientSource Include="..\Web.Pages\Features\Shared/**/*.ts;..\Web.Pages\Features\Shared/**/*.css" />
+    <ClientSource Include="..\Web.Controls\**\*.ts;..\Web.Controls\**\*.css" />
   </ItemGroup>
 
   <Target Name="ClientNpmInstall" BeforeTargets="ClientBuild" Condition="'$(SkipClientBuild)' != 'true' And '$(DesignTimeBuild)' != 'true'">

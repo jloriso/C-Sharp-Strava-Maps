@@ -171,22 +171,23 @@ Web/Web.App/Program.cs                      # fetches API data and serves the si
 Web/Web.App/Features/Controls/Bookmark/     # bookmark persistence and HTTP request handler
 Web/Web.Pages/                              # page builders and frontend page source
 Web/Web.Pages/Index/                        # root shell page and navigation
+Web/Web.Pages/Activities/                   # activity feed and shared activity card
+Web/Web.Pages/Charts/                       # mileage chart
+Web/Web.Pages/Maps/                         # map pages, shared map behavior, and switcher
 Web/Web.Pages/Features/Shared/              # shared TS types, page-data reader, iframe messages
-Web/Web.Pages/Features/Controls/<Name>/     # page controls
-Web/Web.Pages/Features/Charts/WeeklyMileage/ # mileage chart builder and page
-Web/Web.Pages/Features/Maps/                # map pages, shared map behavior, and switcher
-Web/Web.Pages/Features/Activities/           # activity feed and shared activity card
 Web/Web.Pages/package.json, tsconfig.json   # frontend (TypeScript + Vite) build
 Web/Web.Pages/vite.config.ts                # Vite config (single-file HTML output)
 Web/Web.Pages/scripts/build-pages.mjs       # builds page templates into dist/
+Web/Web.Controls/                           # shared page controls (TypeScript + CSS)
+Web/Web.Controls/Shared/                    # shared control styles
 Web/Web.Rendering/                          # HTML template loader and page data builder
 Web/Web.Server/                             # local HTTP server and browser launch
 ```
 
 `Web.Pages` owns the Charts, Maps, and Activities page builders and frontend assets,
-plus shared page controls and the root index shell. Each page is an `.html` + `.ts`
-(+ `.css`) next to its C# `*HtmlBuilder`. Activity computation happens in the API
-process: `ActivityIngestion` loads the files, then
+and the root index shell. `Web.Controls` owns the TypeScript/CSS controls those pages
+use. Each page is an `.html` + `.ts` (+ `.css`) next to its C# `*HtmlBuilder`.
+Activity computation happens in the API process: `ActivityIngestion` loads the files, then
 `SiteDataBuilder` runs the `*DataBuilder`s concurrently and returns finished JSON.
 The Web process fetches that result from `/api/v1/site-data`, builds the HTML shells,
 and serves the pages and browser-facing JSON on its own origin. The web-side C#
@@ -220,6 +221,6 @@ the npm step.
 - Change line-map grid size and frequency tiers in
   `Api/Api.Processing/Linemap/LineMapDataBuilder.cs`.
 - Change the mileage chart window and navigation step in
-  `Web/Web.Pages/Features/Charts/WeeklyMileage/weeklymileage.ts`.
+  `Web/Web.Pages/Charts/WeeklyMileage/weeklymileage.ts`.
 - Change the activity feed page size and route simplification tolerance in
   `Api/Api.Processing/ActivityFeed/ActivityFeedDataBuilder.cs`.

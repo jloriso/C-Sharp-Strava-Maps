@@ -14,5 +14,13 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["Index/**/*.ts", "Features/**/*.ts", "vite.config.ts"]
+  "include": [
+    "Index/**/*.ts",
+    "Activities/**/*.ts",
+    "Charts/**/*.ts",
+    "Maps/**/*.ts",
+    "Features/**/*.ts",
+    "../Web.Controls/**/*.ts",
+    "vite.config.ts"
+  ]
 }

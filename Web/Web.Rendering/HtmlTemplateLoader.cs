@@ -2,7 +2,7 @@
 {
     /// <summary>
     /// Loads a built HTML page template from the application's output directory
-    /// (e.g. Features/Maps/Heatmap/heatmap.html). Web.Pages' Vite build emits one
+    /// (e.g. Maps/Heatmap/heatmap.html). Web.Pages' Vite build emits one
     /// self-contained HTML file per page into Web.Pages/dist/, and Web.App copies
     /// those files next to the executable with the dist/ prefix removed.
     /// </summary>

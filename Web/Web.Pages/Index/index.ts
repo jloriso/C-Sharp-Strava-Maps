@@ -1,5 +1,5 @@
 import './index.css';
-import { createAppNavigation, type NavigationLink } from '../Features/Controls/AppNavigation/AppNavigationControl';
+import { createAppNavigation, type NavigationLink } from '../../Web.Controls/AppNavigation/AppNavigationControl';
 import { readPageData } from '../Features/Shared/pageData';
 import { getElement } from '../Features/Shared/types';
 
