@@ -96,10 +96,7 @@ function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData
 
       const hidden = new Set(activityTypeControl?.getHiddenTypes() ?? []);
       for (const category of categories) {
-        const layer = L.heatLayer(pointsByCategory.get(category.id) ?? [], {
-          ...heatOptions,
-          gradient: { 0.2: category.color, 0.85: category.color },
-        });
+        const layer = L.heatLayer(pointsByCategory.get(category.id) ?? [], heatOptions);
         heatLayersByCategory.set(category.id, layer);
         if (!hidden.has(category.id)) layer.addTo(map);
       }
