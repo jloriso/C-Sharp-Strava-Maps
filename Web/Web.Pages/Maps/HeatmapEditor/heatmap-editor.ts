@@ -6,8 +6,14 @@ import { getElement } from '../../Features/Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import {
+  applyHeatmapVisualState,
+  defaultHeatmapVisualState,
+  heatmapPalettes,
+  loadHeatmapPreset,
   normalizeHeatData,
+  saveHeatmapPreset,
   type HeatNormalization,
+  type HeatPalette,
   type HeatPoint,
   type HeatmapData,
 } from '../Shared/heatmapData';
@@ -17,18 +23,6 @@ interface HeatmapEditorPageData {
   settings: MapPageSettings;
 }
 
-interface VisualState {
-  radius: number;
-  blur: number;
-  intensity: number;
-  contrast: number;
-  minOpacity: number;
-  maxZoom: number;
-  normalization: HeatNormalization;
-  palette: PaletteId;
-}
-
-type PaletteId = 'classic' | 'fire' | 'ocean' | 'mono';
 type SliderKey = 'radius' | 'blur' | 'intensity' | 'contrast' | 'minOpacity' | 'maxZoom';
 
 interface SliderDefinition {
@@ -40,24 +34,6 @@ interface SliderDefinition {
   description: string;
   format(value: number): string;
 }
-
-const defaults: VisualState = {
-  radius: 8,
-  blur: 10,
-  intensity: 1,
-  contrast: 1,
-  minOpacity: 30,
-  maxZoom: 15,
-  normalization: 'log',
-  palette: 'classic',
-};
-
-const palettes: Record<PaletteId, Record<number, string>> = {
-  classic: { 0.2: 'blue', 0.4: 'lime', 0.6: 'orange', 0.85: 'red' },
-  fire: { 0.2: '#fef3c7', 0.4: '#fb923c', 0.65: '#ef4444', 0.85: '#7f1d1d' },
-  ocean: { 0.2: '#dbeafe', 0.4: '#38bdf8', 0.65: '#2563eb', 0.85: '#1e3a8a' },
-  mono: { 0.2: '#f8fafc', 0.4: '#94a3b8', 0.65: '#475569', 0.85: '#0f172a' },
-};
 
 const sliderDefinitions: SliderDefinition[] = [
   {
@@ -124,7 +100,7 @@ const status = getElement('heatmap-editor-status');
 const resetButton = getElement<HTMLButtonElement>('reset-heatmap');
 const saveButton = getElement<HTMLButtonElement>('save-heatmap-preset');
 const tooltip = createTooltip();
-let state = loadPreset() ?? { ...defaults };
+let state = loadHeatmapPreset() ?? { ...defaultHeatmapVisualState };
 let rawData: HeatmapData | undefined;
 let basePoints: HeatPoint[] = [];
 let heatLayer: HeatLayer | undefined;
@@ -267,7 +243,7 @@ function createSelectControls(): void {
       { value: 'mono', label: 'Monochrome' },
     ],
     value => {
-      state.palette = value as PaletteId;
+      state.palette = value as HeatPalette;
       scheduleUpdate(false);
     },
   );
@@ -298,7 +274,7 @@ function createSelect(
 
 function bindActions(): void {
   resetButton.addEventListener('click', () => {
-    state = { ...defaults };
+    state = { ...defaultHeatmapVisualState };
     applyStateToControls();
     rebuildData();
     applyHeatData();
@@ -307,7 +283,7 @@ function bindActions(): void {
   });
   saveButton.addEventListener('click', () => {
     try {
-      localStorage.setItem('gpxworldmap-heatmap-preset', JSON.stringify(state));
+      saveHeatmapPreset(state);
       status.textContent = 'Preset saved in this browser.';
     } catch (error) {
       status.textContent = `Couldn't save the preset: ${error instanceof Error ? error.message : 'Unknown error'}`;
@@ -358,13 +334,7 @@ function appendPoints(target: HeatPoint[], groups: HeatPoint[][]): void {
 
 function applyHeatData(): void {
   if (!heatLayer) return;
-  const adjusted: HeatPoint[] = new Array(basePoints.length);
-  for (let i = 0; i < basePoints.length; i++) {
-    const [lat, lon, weight] = basePoints[i];
-    const contrastWeight = Math.pow(weight, state.contrast);
-    adjusted[i] = [lat, lon, Math.min(1, contrastWeight * state.intensity)];
-  }
-  heatLayer.setLatLngs(adjusted);
+  heatLayer.setLatLngs(applyHeatmapVisualState(basePoints, state));
 }
 
 function applyHeatOptions(): void {
@@ -377,40 +347,6 @@ function heatOptions(): HeatMapOptions {
     blur: state.blur,
     maxZoom: state.maxZoom,
     minOpacity: state.minOpacity / 100,
-    gradient: palettes[state.palette],
+    gradient: heatmapPalettes[state.palette],
   };
-}
-
-function loadPreset(): VisualState | undefined {
-  const saved = localStorage.getItem('gpxworldmap-heatmap-preset');
-  if (!saved) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(saved);
-    if (!isVisualState(parsed)) {
-      status.textContent = 'Ignoring an invalid saved heatmap preset.';
-      return undefined;
-    }
-    return parsed;
-  } catch (error) {
-    status.textContent = `Couldn't read the saved preset: ${error instanceof Error ? error.message : 'Unknown error'}`;
-    return undefined;
-  }
-}
-
-function isVisualState(value: unknown): value is VisualState {
-  if (typeof value !== 'object' || value === null) return false;
-  const candidate = value as Partial<VisualState>;
-  return typeof candidate.radius === 'number'
-    && typeof candidate.blur === 'number'
-    && typeof candidate.intensity === 'number'
-    && typeof candidate.contrast === 'number'
-    && typeof candidate.minOpacity === 'number'
-    && typeof candidate.maxZoom === 'number'
-    && (candidate.normalization === 'log'
-      || candidate.normalization === 'sqrt'
-      || candidate.normalization === 'linear')
-    && (candidate.palette === 'classic'
-      || candidate.palette === 'fire'
-      || candidate.palette === 'ocean'
-      || candidate.palette === 'mono');
 }

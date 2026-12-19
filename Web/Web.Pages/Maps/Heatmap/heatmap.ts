@@ -18,6 +18,10 @@ import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
 import {
+  applyHeatmapVisualState,
+  defaultHeatmapVisualState,
+  heatmapPalettes,
+  loadHeatmapPreset,
   normalizeHeatData,
   type HeatPoint,
   type HeatmapData,
@@ -29,15 +33,15 @@ interface HeatmapPageData {
   settings: MapPageSettings;
 }
 
-const heatOptions: HeatMapOptions = {
-  radius: 8,
-  blur: 10,
-  maxZoom: 15,
-  minOpacity: 0.3,
-  gradient: { 0.2: 'blue', 0.4: 'lime', 0.6: 'orange', 0.85: 'red' },
-};
-
 const { dataUrl, settings } = readPageData<HeatmapPageData>();
+const visualState = loadHeatmapPreset() ?? { ...defaultHeatmapVisualState };
+const heatOptions: HeatMapOptions = {
+  radius: visualState.radius,
+  blur: visualState.blur,
+  maxZoom: visualState.maxZoom,
+  minOpacity: visualState.minOpacity / 100,
+  gradient: heatmapPalettes[visualState.palette],
+};
 document.body.classList.toggle('map-editor', new URLSearchParams(location.search).has('editor'));
 const isEditor = document.body.classList.contains('map-editor');
 const { map, baseLayerControl } = createBaseMap(settings);
@@ -51,7 +55,15 @@ addHomeControl(map, settings.homeUrl);
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
 
 function showActivities(data: HeatmapData): void {
-  const { undatedPointsByType, timelineActivities } = normalizeHeatData(data);
+  const normalized = normalizeHeatData(data, visualState.normalization);
+  const undatedPointsByType = Object.fromEntries(
+    Object.entries(normalized.undatedPointsByType).map(([type, points]) =>
+      [type, applyHeatmapVisualState(points, visualState)]),
+  );
+  const timelineActivities = normalized.timelineActivities.map(activity => ({
+    ...activity,
+    points: applyHeatmapVisualState(activity.points, visualState),
+  }));
   const rawTypes = new Set([
     ...Object.keys(undatedPointsByType),
     ...timelineActivities.map(activity => activity.type),
