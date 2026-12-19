@@ -6,8 +6,19 @@ import { getElement } from '../../Features/Shared/types';
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import {
+<<<<<<< HEAD
   normalizeHeatData,
   type HeatNormalization,
+=======
+  applyHeatmapVisualState,
+  defaultHeatmapVisualState,
+  heatmapPalettes,
+  loadHeatmapPreset,
+  normalizeHeatData,
+  saveHeatmapPreset,
+  type HeatNormalization,
+  type HeatPalette,
+>>>>>>> heatmap-customizations
   type HeatPoint,
   type HeatmapData,
 } from '../Shared/heatmapData';
@@ -17,6 +28,7 @@ interface HeatmapEditorPageData {
   settings: MapPageSettings;
 }
 
+<<<<<<< HEAD
 interface VisualState {
   radius: number;
   blur: number;
@@ -29,6 +41,8 @@ interface VisualState {
 }
 
 type PaletteId = 'classic' | 'fire' | 'ocean' | 'mono';
+=======
+>>>>>>> heatmap-customizations
 type SliderKey = 'radius' | 'blur' | 'intensity' | 'contrast' | 'minOpacity' | 'maxZoom';
 
 interface SliderDefinition {
@@ -41,6 +55,7 @@ interface SliderDefinition {
   format(value: number): string;
 }
 
+<<<<<<< HEAD
 const defaults: VisualState = {
   radius: 8,
   blur: 10,
@@ -59,6 +74,8 @@ const palettes: Record<PaletteId, Record<number, string>> = {
   mono: { 0.2: '#f8fafc', 0.4: '#94a3b8', 0.65: '#475569', 0.85: '#0f172a' },
 };
 
+=======
+>>>>>>> heatmap-customizations
 const sliderDefinitions: SliderDefinition[] = [
   {
     key: 'radius',
@@ -124,7 +141,11 @@ const status = getElement('heatmap-editor-status');
 const resetButton = getElement<HTMLButtonElement>('reset-heatmap');
 const saveButton = getElement<HTMLButtonElement>('save-heatmap-preset');
 const tooltip = createTooltip();
+<<<<<<< HEAD
 let state = loadPreset() ?? { ...defaults };
+=======
+let state = loadHeatmapPreset() ?? { ...defaultHeatmapVisualState };
+>>>>>>> heatmap-customizations
 let rawData: HeatmapData | undefined;
 let basePoints: HeatPoint[] = [];
 let heatLayer: HeatLayer | undefined;
@@ -267,7 +288,11 @@ function createSelectControls(): void {
       { value: 'mono', label: 'Monochrome' },
     ],
     value => {
+<<<<<<< HEAD
       state.palette = value as PaletteId;
+=======
+      state.palette = value as HeatPalette;
+>>>>>>> heatmap-customizations
       scheduleUpdate(false);
     },
   );
@@ -298,7 +323,11 @@ function createSelect(
 
 function bindActions(): void {
   resetButton.addEventListener('click', () => {
+<<<<<<< HEAD
     state = { ...defaults };
+=======
+    state = { ...defaultHeatmapVisualState };
+>>>>>>> heatmap-customizations
     applyStateToControls();
     rebuildData();
     applyHeatData();
@@ -307,7 +336,11 @@ function bindActions(): void {
   });
   saveButton.addEventListener('click', () => {
     try {
+<<<<<<< HEAD
       localStorage.setItem('gpxworldmap-heatmap-preset', JSON.stringify(state));
+=======
+      saveHeatmapPreset(state);
+>>>>>>> heatmap-customizations
       status.textContent = 'Preset saved in this browser.';
     } catch (error) {
       status.textContent = `Couldn't save the preset: ${error instanceof Error ? error.message : 'Unknown error'}`;
@@ -358,6 +391,7 @@ function appendPoints(target: HeatPoint[], groups: HeatPoint[][]): void {
 
 function applyHeatData(): void {
   if (!heatLayer) return;
+<<<<<<< HEAD
   const adjusted: HeatPoint[] = new Array(basePoints.length);
   for (let i = 0; i < basePoints.length; i++) {
     const [lat, lon, weight] = basePoints[i];
@@ -365,6 +399,9 @@ function applyHeatData(): void {
     adjusted[i] = [lat, lon, Math.min(1, contrastWeight * state.intensity)];
   }
   heatLayer.setLatLngs(adjusted);
+=======
+  heatLayer.setLatLngs(applyHeatmapVisualState(basePoints, state));
+>>>>>>> heatmap-customizations
 }
 
 function applyHeatOptions(): void {
@@ -377,6 +414,7 @@ function heatOptions(): HeatMapOptions {
     blur: state.blur,
     maxZoom: state.maxZoom,
     minOpacity: state.minOpacity / 100,
+<<<<<<< HEAD
     gradient: palettes[state.palette],
   };
 }
@@ -414,3 +452,8 @@ function isVisualState(value: unknown): value is VisualState {
       || candidate.palette === 'ocean'
       || candidate.palette === 'mono');
 }
+=======
+    gradient: heatmapPalettes[state.palette],
+  };
+}
+>>>>>>> heatmap-customizations
