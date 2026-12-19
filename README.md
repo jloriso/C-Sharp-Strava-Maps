@@ -13,16 +13,26 @@ the app navigation once and displays one content page at a time.
 - **Maps** shows one map at a time, opening on the Line Map. Its Line Map / Heatmap
   toggle is the only way to reach the two maps (they are not in the top navigation);
   switching retains the timeline date, activity type selection, map center, and zoom.
-  The current map stays visible until the other has loaded and rendered; both stay
-  loaded afterwards, so switching back is immediate. On first load a spinning globe
-  is shown until the map has rendered, then the map and toggle appear together.
+  The current map stays visible until the other has loaded and rendered; a loading
+  indicator disables map controls during the switch. Both maps stay loaded afterwards,
+  so switching back is immediate. On first load a spinning globe is shown until the
+  map has rendered, then the map and toggle appear together.
 - **Map Editor** opens the same Line Map and Heatmap, with the map-type toggle,
-  basemap layers, and zoom controls. Activities appear together in one color, without
-  the activity-type or timeline controls. The editor's control selector currently
-  offers **Bookmark**: add a bookmark at the current map center and zoom, remove
-  bookmarks, or move them up and down to change their order. Changes are saved
-  immediately; duplicate names and locations are rejected. When Maps or Map Editor
-  opens, the initial view is the first saved bookmark.
+  basemap layers, and zoom controls. Activities use their category colors, and the
+  timeline control is omitted. The editor's control selector offers
+  **Bookmark** and **Activity Types**. Bookmark lets you add a bookmark at the current
+  map center and zoom, remove bookmarks, or drag them to change their order. Changes are saved
+  immediately; duplicate names and locations are rejected. Activity Types shows category
+  toggles at bottom left, color palettes at top right, and collapsible raw CSV activity-type
+  lists at bottom right. Click a raw type to open its activity list; the first 20 map-backed
+  activities load on demand, with previews fetched as they enter view and a Load more button
+  for subsequent pages. Types without any mapped activities are not offered. From the top
+  of the popup, add the type to an existing category or create a category. Categories and their unique
+  colors are saved in `activity-categories.json` beside the Web config; changes synchronize
+  between Heatmap and Line Map and affect map colors/visibility, not charts or the activity
+  feed. The color palette is limited to 24 choices (four rows), with each swatch's name and
+  hex value shown on hover. Zoom and layer controls are hidden while editing activity types.
+  When Maps or Map Editor opens, the initial view is the first saved bookmark.
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
   and undated activities remain as a baseline. Start/Older sit to the
@@ -169,6 +179,7 @@ Api/Api.Processing/                         # CSV join, track assembly, and all 
 Api/Api.Shared/                             # activity IDs, categories, distance
 Web/Web.App/Program.cs                      # fetches API data and serves the site
 Web/Web.App/Features/Controls/Bookmark/     # bookmark persistence and HTTP request handler
+Web/Web.App/Features/Maps/ActivityCategory/ # saved map category configuration and request handler
 Web/Web.Pages/                              # page builders and frontend page source
 Web/Web.Pages/Index/                        # root shell page and navigation
 Web/Web.Pages/Activities/                   # activity feed and shared activity card
@@ -195,6 +206,12 @@ builder serializes settings and data into the page's
 `<script id="page-data" type="application/json">{{PAGE_DATA_JSON}}</script>` block
 (via `PageDataBuilder`); all markup and behavior live in TypeScript. Controls are
 typed modules that pages import, e.g. `addBookmarkControl(map, locations, ...)`.
+
+The API retains raw CSV activity types in its map payloads and exposes all discovered
+values, including CSV-only activities without route geometry. The Web app uses a JSON
+sidecar next to its config to map each raw value to a map category. New values are added
+to their default Run, Bike, or Other category on startup; category moves and colors persist
+across restarts.
 
 ### Frontend development
 

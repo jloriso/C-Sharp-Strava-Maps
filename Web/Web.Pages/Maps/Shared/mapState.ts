@@ -1,4 +1,7 @@
-import { isBaseLayerId, isMapLocationList } from '../../Features/Shared/types';
+import {
+  isActivityCategoryList, isBaseLayerId, isMapLocationList, toActivityTypeColors,
+  type ActivityCategory,
+} from '../../Features/Shared/types';
 import {
   isEmbedded,
   isValidLatLng,
@@ -10,20 +13,38 @@ import type { BaseLayerControl } from './baseMap';
 import type { BookmarkControl } from '../../../Web.Controls/Bookmark/BookmarkControl';
 import type { ActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import type { TimelineControl } from '../../../Web.Controls/Timeline/TimelineControl';
+import type { ActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
+import type { ActivityCategoryControl } from '../../../Web.Controls/ActivityCategory/ActivityCategoryControl';
 
 const tileLoadTimeoutMs = 2000;
 
-/** Applies editor control selection messages from the MapSwitcher page. */
-export function listenForEditorControl(bookmarks: BookmarkControl): void {
+/** Applies editor selection, bookmark synchronization, and category updates. */
+export function listenForEditorControl(
+  bookmarks: BookmarkControl,
+  activityTypes?: ActivityTypeControl,
+  activityColors?: ActivityColorControl,
+  activityCategories?: ActivityCategoryControl,
+  onActivityCategoriesChanged?: (categories: ActivityCategory[]) => void,
+): void {
   if (!isEmbedded()) return;
 
   window.addEventListener('message', (event: MessageEvent<MapPageMessage>) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = event.data;
     if (message?.type === 'gpxworldmap-editor-control') {
+      const editingActivityTypes = message.control === 'activity-types';
       document.body.classList.toggle('show-bookmark-control', message.control === 'bookmark');
+      document.body.classList.toggle('show-activity-type-control', editingActivityTypes);
+      if (!editingActivityTypes) activityCategories?.closeActivityList();
     } else if (message?.type === 'gpxworldmap-set-bookmarks' && isMapLocationList(message.locations)) {
       bookmarks.setLocations(message.locations);
+    } else if (message?.type === 'gpxworldmap-set-activity-categories'
+      && isActivityCategoryList(message.categories)) {
+      const colors = toActivityTypeColors(message.categories);
+      activityTypes?.setTypes(colors);
+      activityColors?.setTypes(colors);
+      activityCategories?.setCategories(message.categories);
+      onActivityCategoriesChanged?.(message.categories);
     }
   });
 }

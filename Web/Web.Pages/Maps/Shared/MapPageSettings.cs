@@ -7,7 +7,8 @@ namespace Web.App.Features.Maps.Shared
     public static class MapPageSettings
     {
         public static object Create(
-            List<(string Type, string Color)> types,
+            List<(string Id, string Name, string Color, List<string> ActivityTypes)> categories,
+            List<(string Type, string DefaultCategoryId)> activityTypeValues,
             List<MapLocation> locations,
             string? cartoApiKey)
         {
@@ -15,7 +16,18 @@ namespace Web.App.Features.Maps.Shared
 
             return new
             {
-                ActivityTypes = types.Select(t => new { t.Type, t.Color }),
+                ActivityCategories = categories.Select(category => new
+                {
+                    category.Id,
+                    category.Name,
+                    category.Color,
+                    category.ActivityTypes
+                }),
+                ActivityTypeValues = activityTypeValues.Select(type => new
+                {
+                    type.Type,
+                    type.DefaultCategoryId
+                }),
                 Locations = locations.Select(ToJson),
                 InitialView = ToJson(initial),
                 TileUrlQuery = string.IsNullOrWhiteSpace(cartoApiKey) ? "" : "?key=" + Uri.EscapeDataString(cartoApiKey),

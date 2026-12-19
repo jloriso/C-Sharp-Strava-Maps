@@ -1,4 +1,4 @@
-import type { BaseLayerId, LatLng, MapLocation } from './types';
+import type { ActivityCategory, BaseLayerId, LatLng, MapLocation } from './types';
 
 /** Messages exchanged between the map pages and the MapSwitcher page that hosts them in iframes. */
 
@@ -37,7 +37,17 @@ export interface BaseLayerMessage {
   baseLayer: BaseLayerId;
 }
 
-export type MapEditorControlId = 'bookmark';
+export interface ActivityCategoriesChangedMessage {
+  type: 'gpxworldmap-activity-categories-changed';
+  categories: ActivityCategory[];
+}
+
+export interface SetActivityCategoriesMessage {
+  type: 'gpxworldmap-set-activity-categories';
+  categories: ActivityCategory[];
+}
+
+export type MapEditorControlId = 'bookmark' | 'activity-types';
 
 /** Parent -> map page: selects which existing control is shown for editing. */
 export interface MapEditorControlMessage {
@@ -85,6 +95,8 @@ export type MapPageMessage =
   | MapViewMessage
   | ActivityTypesMessage
   | BaseLayerMessage
+  | ActivityCategoriesChangedMessage
+  | SetActivityCategoriesMessage
   | MapEditorControlMessage
   | BookmarksChangedMessage
   | BookmarksSaveStateMessage
@@ -103,6 +115,15 @@ export function postToFrame(frame: HTMLIFrameElement, message: SetMapStateMessag
 
 export function postEditorControlToFrame(frame: HTMLIFrameElement, control: MapEditorControlId): void {
   const message: MapEditorControlMessage = { type: 'gpxworldmap-editor-control', control };
+  frame.contentWindow?.postMessage(message, window.location.origin);
+}
+
+export function postActivityCategoriesToParent(categories: ActivityCategory[]): void {
+  postToParent({ type: 'gpxworldmap-activity-categories-changed', categories });
+}
+
+export function postActivityCategoriesToFrame(frame: HTMLIFrameElement, categories: ActivityCategory[]): void {
+  const message: SetActivityCategoriesMessage = { type: 'gpxworldmap-set-activity-categories', categories };
   frame.contentWindow?.postMessage(message, window.location.origin);
 }
 

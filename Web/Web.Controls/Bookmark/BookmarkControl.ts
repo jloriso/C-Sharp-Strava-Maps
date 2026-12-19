@@ -28,6 +28,7 @@ export function addBookmarkControl(
   let saveInProgress = false;
   let isLoading = true;
   let receivedExternalLocationsDuringLoad = false;
+  let draggedIndex: number | undefined;
   let buttonList: HTMLElement | undefined;
   let saveStatus: HTMLElement | undefined;
   let addButton: HTMLButtonElement | undefined;
@@ -125,26 +126,78 @@ export function addBookmarkControl(
       buttons.set(location, button);
 
       if (options.editable) {
-        const reorderActions = document.createElement('div');
-        reorderActions.className = 'bookmark-reorder-actions';
+        const dragHandle = document.createElement('span');
+        dragHandle.className = 'bookmark-drag-handle';
+        dragHandle.draggable = !saveInProgress && !isLoading;
+        dragHandle.tabIndex = 0;
+        dragHandle.setAttribute('role', 'group');
+        dragHandle.setAttribute('aria-roledescription', 'drag handle');
+        dragHandle.setAttribute('aria-label', `Reorder ${location.name}. Use up and down arrow keys.`);
+        dragHandle.title = 'Drag to reorder';
 
-        const moveUpButton = document.createElement('button');
-        moveUpButton.type = 'button';
-        moveUpButton.className = 'bookmark-move-btn';
-        moveUpButton.textContent = '↑';
-        moveUpButton.title = 'Move up';
-        moveUpButton.setAttribute('aria-label', `Move bookmark ${location.name} up`);
-        moveUpButton.disabled = saveInProgress || isLoading || index === 0;
-        moveUpButton.addEventListener('click', () => moveLocation(index, -1));
-
-        const moveDownButton = document.createElement('button');
-        moveDownButton.type = 'button';
-        moveDownButton.className = 'bookmark-move-btn';
-        moveDownButton.textContent = '↓';
-        moveDownButton.title = 'Move down';
-        moveDownButton.setAttribute('aria-label', `Move bookmark ${location.name} down`);
-        moveDownButton.disabled = saveInProgress || isLoading || index === currentLocations.length - 1;
-        moveDownButton.addEventListener('click', () => moveLocation(index, 1));
+        const dragIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        dragIcon.setAttribute('viewBox', '0 0 12 18');
+        dragIcon.setAttribute('width', '12');
+        dragIcon.setAttribute('height', '18');
+        dragIcon.setAttribute('aria-hidden', 'true');
+        dragIcon.setAttribute('focusable', 'false');
+        for (const x of [3, 9]) {
+          for (const y of [3, 9, 15]) {
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('cx', String(x));
+            dot.setAttribute('cy', String(y));
+            dot.setAttribute('r', '1.5');
+            dragIcon.append(dot);
+          }
+        }
+        dragHandle.append(dragIcon);
+        dragHandle.addEventListener('keydown', event => {
+          if (saveInProgress || isLoading) return;
+          if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (moveLocation(index, index - 1)) {
+              buttonList?.querySelectorAll<HTMLElement>('.bookmark-drag-handle')[index - 1]?.focus();
+            }
+          } else if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (moveLocation(index, index + 1)) {
+              buttonList?.querySelectorAll<HTMLElement>('.bookmark-drag-handle')[index + 1]?.focus();
+            }
+          }
+        });
+        dragHandle.addEventListener('dragstart', event => {
+          if (!event.dataTransfer || saveInProgress || isLoading) {
+            event.preventDefault();
+            return;
+          }
+          event.stopPropagation();
+          draggedIndex = index;
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(index));
+          row.classList.add('is-dragging');
+        });
+        row.addEventListener('dragover', event => {
+          if (draggedIndex === undefined || saveInProgress || isLoading) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+          row.classList.add('is-drop-target');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('is-drop-target'));
+        row.addEventListener('drop', event => {
+          if (draggedIndex === undefined || saveInProgress || isLoading) return;
+          event.preventDefault();
+          event.stopPropagation();
+          row.classList.remove('is-drop-target');
+          const sourceIndex = draggedIndex;
+          draggedIndex = undefined;
+          moveLocation(sourceIndex, index);
+        });
+        dragHandle.addEventListener('dragend', () => {
+          draggedIndex = undefined;
+          row.classList.remove('is-dragging', 'is-drop-target');
+        });
+        row.append(dragHandle);
 
         const removeButton = document.createElement('button');
         removeButton.type = 'button';
@@ -155,8 +208,7 @@ export function addBookmarkControl(
         removeButton.addEventListener('click', () => {
           void saveLocations(currentLocations.filter((_, locationIndex) => locationIndex !== index));
         });
-        reorderActions.append(moveUpButton, moveDownButton);
-        row.append(reorderActions, button, removeButton);
+        row.append(button, removeButton);
       } else {
         row.append(button);
       }
@@ -172,15 +224,17 @@ export function addBookmarkControl(
     updateHighlight();
   }
 
-  function moveLocation(index: number, offset: -1 | 1): void {
-    const targetIndex = index + offset;
-    if (targetIndex < 0 || targetIndex >= currentLocations.length) return;
+  function moveLocation(index: number, targetIndex: number): boolean {
+    if (index < 0 || index >= currentLocations.length
+      || targetIndex < 0 || targetIndex >= currentLocations.length
+      || index === targetIndex) return false;
     const reordered = currentLocations.slice();
     const location = reordered[index];
-    if (!location) return;
+    if (!location) return false;
     reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, location);
     void saveLocations(reordered);
+    return true;
   }
 
   function showValidationError(message: string): void {

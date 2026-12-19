@@ -17,6 +17,9 @@ namespace Api.Processing
         public List<ActivityTrack> WeeklyMileageTracks { get; init; } = new();
 
         public List<ShoeRecord> Shoes { get; init; } = new();
+
+        /// <summary>Raw activity type values from both CSV rows and loaded tracks.</summary>
+        public List<string> ActivityTypeValues { get; init; } = new();
     }
 
     /// <summary>
@@ -127,7 +130,14 @@ namespace Api.Processing
             {
                 Tracks = tracks,
                 WeeklyMileageTracks = weeklyMileageTracks,
-                Shoes = LoadShoes(csvFile)
+                Shoes = LoadShoes(csvFile),
+                ActivityTypeValues = tracks.Select(track => track.Type)
+                    .Concat(weeklyMileageTracks.Select(track => track.Type))
+                    .Where(type => !string.IsNullOrWhiteSpace(type))
+                    .Select(type => type.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(type => type, StringComparer.OrdinalIgnoreCase)
+                    .ToList()
             };
         }
 

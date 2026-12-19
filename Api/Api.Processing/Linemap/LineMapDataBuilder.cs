@@ -116,13 +116,13 @@ namespace Api.Processing.Linemap
             if (timelineActivities.Count == 0)
                 undatedActivities = new List<TimelineActivity>();
 
-            // {"Run": {FeatureCollection...}, "Ride": {...}} -- only for undated (static) maps.
+            // Raw CSV activity types are keys so the Web app can apply user categories.
             string byTypeJs = "{}";
             if (timelineActivities.Count == 0)
             {
                 var sb = new StringBuilder("{");
                 bool firstType = true;
-                foreach (var group in trackList.GroupBy(t => ActivityCategory.CategoryForType(t.Type)))
+                foreach (var group in trackList.GroupBy(t => string.IsNullOrWhiteSpace(t.Type) ? "Unknown" : t.Type.Trim()))
                 {
                     if (!firstType) sb.Append(",");
                     firstType = false;
@@ -167,7 +167,7 @@ namespace Api.Processing.Linemap
                 Id = track.ActivityId,
                 Date = track.ActivityDate?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 SortDate = track.ActivityDate,
-                Type = ActivityCategory.CategoryForType(track.Type),
+                Type = string.IsNullOrWhiteSpace(track.Type) ? "Unknown" : track.Type.Trim(),
                 Bounds = new[]
                 {
                     track.AllPoints.Min(point => point.Lat),

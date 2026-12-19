@@ -9,6 +9,7 @@ const mapTypes: { kind: MapKind; label: string }[] = [
 
 export interface MapTypeControl {
   setActive(kind: MapKind): void;
+  setDisabled(disabled: boolean): void;
 }
 
 /**
@@ -43,8 +44,11 @@ export function createMapTypeControl(
       button.setAttribute('aria-pressed', String(buttonKind === kind));
     }
   };
+  const setDisabled = (disabled: boolean) => {
+    for (const button of buttons.values()) button.disabled = disabled;
+  };
 
   setActive(activeMap);
   parent.append(container);
-  return { setActive };
+  return { setActive, setDisabled };
 }

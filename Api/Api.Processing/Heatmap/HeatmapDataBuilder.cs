@@ -48,11 +48,11 @@ namespace Api.Processing.Heatmap
 
             foreach (var track in tracks)
             {
-                var category = ActivityCategory.CategoryForType(track.Type);
-                if (!totalsByType.TryGetValue(category, out var totals))
+                var type = string.IsNullOrWhiteSpace(track.Type) ? "Unknown" : track.Type.Trim();
+                if (!totalsByType.TryGetValue(type, out var totals))
                 {
                     totals = new Dictionary<(double, double), int>();
-                    totalsByType[category] = totals;
+                    totalsByType[type] = totals;
                 }
 
                 var activityCounts = new Dictionary<(double Lat, double Lon), int>();
@@ -65,7 +65,7 @@ namespace Api.Processing.Heatmap
 
                 activities.Add(new ActivityBucket
                 {
-                    Type = category,
+                    Type = type,
                     Date = track.ActivityDate,
                     Counts = activityCounts
                 });

@@ -4,14 +4,19 @@ import type { MapEditorControlId } from '../../Web.Pages/Features/Shared/message
 
 const controls: { id: MapEditorControlId; label: string }[] = [
   { id: 'bookmark', label: 'Bookmark' },
+  { id: 'activity-types', label: 'Activity Types' },
 ];
+
+export interface EditorControl {
+  setDisabled(disabled: boolean): void;
+}
 
 /** Dropdown for selecting which map control to edit. */
 export function createEditorControl(
   parent: HTMLElement,
   selectedControl: MapEditorControlId,
   onSelect: (control: MapEditorControlId) => void,
-): void {
+): EditorControl {
   const container = document.createElement('label');
   container.className = 'legend editor-control';
 
@@ -35,4 +40,9 @@ export function createEditorControl(
 
   container.append(title, select);
   parent.append(container);
+  return {
+    setDisabled(disabled) {
+      select.disabled = disabled;
+    },
+  };
 }
