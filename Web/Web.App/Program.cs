@@ -5,6 +5,7 @@ using Web.App.Features.Charts.WeeklyMileage;
 using Web.App.Features.Controls.Bookmark;
 using Web.App.Features.Maps.ActivityCategory;
 using Web.App.Features.Maps.Heatmap;
+using Web.App.Features.Maps.HeatmapEditor;
 using Web.App.Features.Maps.Linemap;
 using Web.App.Features.Maps.MapSwitcher;
 using Web.App.Index;
@@ -14,7 +15,8 @@ namespace Web.App
 {
     /// <summary>
     /// Fetches precomputed page data from the separate API process, then serves the charts,
-    /// maps, and activity feed locally. A shared nav bar links Charts, Maps, Map Editor, and
+    /// maps, heatmap editor, and activity feed locally. A shared nav bar links Charts, Maps,
+    /// Map Editor, Heatmap Editor, and
     /// Activities; Maps and Map Editor each provide a Line Map / Heatmap toggle:
     ///
     ///   - a Strava-style weekly mileage chart, filterable by Run/Bike/Other and
@@ -154,6 +156,7 @@ namespace Web.App
             const string mapsHref = "maps.html";
             const string mapEditorPath = "map-editor.html";
             const string mapEditorHref = mapEditorPath + "?editor=true";
+            const string heatmapEditorPath = "heatmap-editor.html";
             const string activitiesHref = "activities.html";
 
             string heatmapHtml = HeatmapHtmlBuilder.BuildHtml(
@@ -167,6 +170,8 @@ namespace Web.App
             string mapsHtml = MapSwitcherHtmlBuilder.BuildHtml(heatmapHref, lineMapHref);
             string mapEditorHtml = MapSwitcherHtmlBuilder.BuildHtml(
                 heatmapHref + "?editor=true", lineMapHref + "?editor=true");
+            string heatmapEditorHtml = HeatmapEditorHtmlBuilder.BuildHtml(
+                heatmapDataHref, initialMapCategories, mappedActivityTypeValues, locations, cartoApiKey);
 
             var feedPageUrls = feedPages.Select((_, i) => $"activity-feed/page-{i}.json").ToList();
             string activitiesHtml = ActivityFeedHtmlBuilder.BuildHtml(totalActivities, feedPageUrls, cartoApiKey);
@@ -175,6 +180,7 @@ namespace Web.App
                 ("weeklymileage", "Charts", weeklyMileageHref),
                 ("maps", "Maps", mapsHref),
                 ("mapeditor", "Map Editor", mapEditorHref),
+                ("heatmapeditor", "Heatmap Editor", heatmapEditorPath),
                 ("activities", "Activities", activitiesHref)
             };
             string indexHtml = IndexHtmlBuilder.BuildHtml(navigationLinks, "weeklymileage");
@@ -194,6 +200,7 @@ namespace Web.App
                 [lineMapDataHref] = lineMapJson,
                 [mapsHref] = mapsHtml,
                 [mapEditorPath] = mapEditorHtml,
+                [heatmapEditorPath] = heatmapEditorHtml,
                 [activitiesHref] = activitiesHtml,
             };
             for (int i = 0; i < feedPageUrls.Count; i++)
@@ -222,6 +229,9 @@ namespace Web.App
                 [mapsHref] = () => MapSwitcherHtmlBuilder.BuildHtml(heatmapHref, lineMapHref),
                 [mapEditorPath] = () => MapSwitcherHtmlBuilder.BuildHtml(
                     heatmapHref + "?editor=true", lineMapHref + "?editor=true"),
+                [heatmapEditorPath] = () => HeatmapEditorHtmlBuilder.BuildHtml(
+                    heatmapDataHref, ToMapCategories(categoryStore.Load()), mappedActivityTypeValues,
+                    locations, cartoApiKey),
                 [activitiesHref] = () => ActivityFeedHtmlBuilder.BuildHtml(
                     totalActivities, feedPageUrls, cartoApiKey)
             };

@@ -33,6 +33,12 @@ the app navigation once and displays one content page at a time.
   feed. The color palette is limited to 24 choices (four rows), with each swatch's name and
   hex value shown on hover. Zoom and layer controls are hidden while editing activity types.
   When Maps or Map Editor opens, the initial view is the first saved bookmark.
+- **Heatmap Editor** opens the complete activity heatmap with live appearance controls.
+  Radius, blur, intensity, contrast, minimum opacity, and zoom influence adjust the
+  display; logarithmic, square-root, and linear normalization change how raw activity
+  counts become heat; and palette presets change the colors. Each control has an
+  information icon with a hover description. Reset restores the normal heatmap defaults,
+  and Save preset stores the current settings in the browser.
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
   and undated activities remain as a baseline. Start/Older sit to the

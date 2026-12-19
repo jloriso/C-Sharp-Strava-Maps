@@ -14,10 +14,9 @@ namespace Api.Processing.Heatmap
         public class Result
         {
             /// <summary>The heatmap page's data file. Keep the property names in sync
-            /// with the HeatmapData interface in heatmap.ts.</summary>
+            /// with the HeatmapData interface in Maps/Shared/heatmapData.ts.</summary>
             public string DataJson = "{}";
         }
-
 
         private sealed class ActivityBucket
         {
@@ -120,6 +119,5 @@ namespace Api.Processing.Heatmap
 
             allPoints.AddRange(points);
         }
-
     }
 }

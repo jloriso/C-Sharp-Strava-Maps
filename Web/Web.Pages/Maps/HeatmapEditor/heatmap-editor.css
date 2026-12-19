@@ -1,0 +1,142 @@
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  font: 14px sans-serif;
+}
+#map {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#heatmap-editor-controls {
+  box-sizing: border-box;
+  width: 340px;
+  padding: 20px;
+  overflow-y: auto;
+  background: #f7f8fa;
+  border-left: 1px solid #d6dbe1;
+  color: #26313d;
+}
+#heatmap-editor-controls h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+#heatmap-editor-controls > p {
+  margin: 0 0 18px;
+  color: #566270;
+  line-height: 1.45;
+}
+.heatmap-editor-control {
+  margin: 0 0 18px;
+}
+.heatmap-editor-control-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+.heatmap-editor-control output {
+  margin-left: auto;
+  color: #566270;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.heatmap-editor-control input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: #3388ff;
+}
+.heatmap-editor-info {
+  position: relative;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #758293;
+  border-radius: 50%;
+  color: #536171;
+  font: 700 11px/1 sans-serif;
+  cursor: help;
+}
+.heatmap-editor-info::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  width: 210px;
+  padding: 7px 9px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: #26313d;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font: 12px/1.35 sans-serif;
+  font-weight: 400;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 1001;
+}
+.heatmap-editor-info:hover::after,
+.heatmap-editor-info:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+.heatmap-editor-select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 18px;
+  font-weight: 600;
+}
+.heatmap-editor-select select {
+  padding: 7px 9px;
+  border: 1px solid #bec7d2;
+  border-radius: 4px;
+  background: #fff;
+  color: #26313d;
+  font: 14px sans-serif;
+}
+.heatmap-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 22px;
+}
+.heatmap-editor-actions button {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #bcc6d1;
+  border-radius: 4px;
+  background: #fff;
+  color: #26313d;
+  cursor: pointer;
+  font: 600 13px sans-serif;
+}
+.heatmap-editor-actions button:hover {
+  border-color: #3388ff;
+}
+#heatmap-editor-status {
+  min-height: 18px;
+  margin-top: 10px;
+  color: #566270;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  html, body {
+    flex-direction: column;
+    overflow: auto;
+  }
+  #map {
+    min-height: 55vh;
+  }
+  #heatmap-editor-controls {
+    width: 100%;
+    border-top: 1px solid #d6dbe1;
+    border-left: 0;
+  }
+}

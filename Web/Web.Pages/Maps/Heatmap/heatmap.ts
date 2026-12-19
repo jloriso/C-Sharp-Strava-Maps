@@ -1,4 +1,4 @@
-import type { HeatLatLngTuple, HeatLayer, HeatMapOptions } from 'leaflet';
+import type { HeatLayer, HeatMapOptions } from 'leaflet';
 import '../Shared/mapPage.css';
 import { addActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import { addActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
@@ -17,37 +17,16 @@ import {
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
-
-type HeatPoint = HeatLatLngTuple;
-type RawHeatPoint = [number, number, number, number];
-
-interface HeatmapActivity {
-  date: string;
-  type: string;
-  points: HeatPoint[];
-}
-
-interface RawHeatmapActivity {
-  date: string;
-  type: string;
-  points: RawHeatPoint[];
-}
+import {
+  normalizeHeatData,
+  type HeatPoint,
+  type HeatmapData,
+} from '../Shared/heatmapData';
 
 /** Mirrors HeatmapHtmlBuilder.BuildHtml. */
 interface HeatmapPageData {
   dataUrl: string;
   settings: MapPageSettings;
-}
-
-/** Mirrors HeatmapDataBuilder.cs (Api.Processing). */
-interface HeatmapData {
-  undatedPointsByType: Record<string, RawHeatPoint[]>;
-  timelineActivities: RawHeatmapActivity[];
-}
-
-interface NormalizedHeatmapData {
-  undatedPointsByType: Record<string, HeatPoint[]>;
-  timelineActivities: HeatmapActivity[];
 }
 
 const heatOptions: HeatMapOptions = {
@@ -70,75 +49,6 @@ const bookmarks = addBookmarkControl(map, settings.locations, {
 addHomeControl(map, settings.homeUrl);
 
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
-
-function normalizeHeatData(data: HeatmapData): NormalizedHeatmapData {
-  const totalsByType = new Map<string, Map<string, number>>();
-  const collectTotals = (type: string, points: RawHeatPoint[]): void => {
-    let totals = totalsByType.get(type);
-    if (!totals) {
-      totals = new Map<string, number>();
-      totalsByType.set(type, totals);
-    }
-    for (const [lat, lon, , totalCount] of points) {
-      totals.set(`${lat},${lon}`, totalCount);
-    }
-  };
-
-  for (const [type, points] of Object.entries(data.undatedPointsByType)) {
-    collectTotals(type, points);
-  }
-  for (const activity of data.timelineActivities) {
-    collectTotals(activity.type, activity.points);
-  }
-
-  const scales = new Map<string, HeatScale>();
-  for (const [type, totals] of totalsByType) {
-    scales.set(type, createHeatScale([...totals.values()]));
-  }
-
-  const normalizePoints = (type: string, points: RawHeatPoint[]): HeatPoint[] => {
-    const scale = scales.get(type) ?? createHeatScale([]);
-    return points.map(([lat, lon, activityCount, totalCount]) => {
-      let weight = Math.log(1 + Math.min(totalCount, scale.clampMax)) / scale.denominator;
-      if (weight < 0.05) weight = 0.05;
-      weight *= activityCount / totalCount;
-      return [lat, lon, weight];
-    });
-  };
-
-  return {
-    undatedPointsByType: Object.fromEntries(
-      Object.entries(data.undatedPointsByType).map(([type, points]) =>
-        [type, normalizePoints(type, points)]),
-    ),
-    timelineActivities: data.timelineActivities.map(activity => ({
-      ...activity,
-      points: normalizePoints(activity.type, activity.points),
-    })),
-  };
-}
-
-interface HeatScale {
-  clampMax: number;
-  denominator: number;
-}
-
-function createHeatScale(totalCounts: number[]): HeatScale {
-  const values = totalCounts.sort((a, b) => a - b);
-  let clampMax = 1;
-  if (values.length > 0) {
-    const percentile = 95;
-    const rank = (percentile / 100) * (values.length - 1);
-    const low = Math.floor(rank);
-    const high = Math.ceil(rank);
-    const percentileValue = low === high
-      ? values[low]
-      : values[low] + (values[high] - values[low]) * (rank - low);
-    clampMax = Math.max(1, percentileValue);
-  }
-  const denominator = Math.log(1 + clampMax);
-  return { clampMax, denominator: denominator > 0 ? denominator : 1 };
-}
 
 function showActivities(data: HeatmapData): void {
   const { undatedPointsByType, timelineActivities } = normalizeHeatData(data);
