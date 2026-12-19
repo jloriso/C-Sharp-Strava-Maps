@@ -83,13 +83,15 @@ function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData
 
       for (const rawType of rawTypes) {
         const category = categoryForType(rawType);
-        if (!category) continue;
-        const points = pointsByCategory.get(category.id);
+        const points = category ? pointsByCategory.get(category.id) : undefined;
         if (!points) continue;
-        points.push(
-          ...(undatedPointsByType[rawType] ?? []),
-          ...timelineActivities.filter(activity => activity.type === rawType).flatMap(activity => activity.points),
-        );
+        for (const point of undatedPointsByType[rawType] ?? []) points.push(point);
+      }
+      for (const activity of timelineActivities) {
+        const category = categoryForType(activity.type);
+        const points = category ? pointsByCategory.get(category.id) : undefined;
+        if (!points) continue;
+        for (const point of activity.points) points.push(point);
       }
 
       const hidden = new Set(activityTypeControl?.getHiddenTypes() ?? []);
