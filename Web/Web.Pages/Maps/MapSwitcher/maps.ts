@@ -136,6 +136,7 @@ function postCurrentMapState(frame: MapFrame): void {
 function selectEditorControl(control: MapEditorControlId): void {
   selectedEditorControl = control;
   document.body.classList.toggle('editing-activity-types', control === 'activity-types');
+  if (control === 'activity-types') selectMap('linemap');
   for (const frame of frames.values()) {
     if (frame.ready) postEditorControlToFrame(frame.iframe, selectedEditorControl);
   }
