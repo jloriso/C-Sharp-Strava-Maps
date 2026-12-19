@@ -123,6 +123,7 @@ const selectContainer = getElement('heatmap-editor-selects');
 const status = getElement('heatmap-editor-status');
 const resetButton = getElement<HTMLButtonElement>('reset-heatmap');
 const saveButton = getElement<HTMLButtonElement>('save-heatmap-preset');
+const tooltip = createTooltip();
 let state = loadPreset() ?? { ...defaults };
 let rawData: HeatmapData | undefined;
 let basePoints: HeatPoint[] = [];
@@ -148,9 +149,8 @@ function createSliderControls(): void {
     const control = document.createElement('div');
     control.className = 'heatmap-editor-control';
 
-    const label = document.createElement('label');
+    const label = document.createElement('div');
     label.className = 'heatmap-editor-control-label';
-    label.htmlFor = `heatmap-${definition.key}`;
     label.append(definition.label);
 
     const info = document.createElement('span');
@@ -159,28 +159,88 @@ function createSliderControls(): void {
     info.textContent = 'i';
     info.dataset.tooltip = definition.description;
     info.setAttribute('aria-label', definition.description);
+    info.setAttribute('aria-describedby', tooltip.id);
+    info.addEventListener('mouseenter', () => showTooltip(info));
+    info.addEventListener('mouseleave', hideTooltip);
+    info.addEventListener('focus', () => showTooltip(info));
+    info.addEventListener('blur', hideTooltip);
     label.append(info);
-
-    const output = document.createElement('output');
-    output.htmlFor = `heatmap-${definition.key}`;
-    label.append(output);
 
     const input = document.createElement('input');
     input.id = `heatmap-${definition.key}`;
+    input.setAttribute('aria-label', definition.label);
     input.type = 'range';
     input.min = String(definition.min);
     input.max = String(definition.max);
     input.step = String(definition.step);
-    input.addEventListener('input', () => {
-      const value = Number(input.value);
-      state[definition.key] = value;
-      output.textContent = definition.format(value);
+
+    const stepper = document.createElement('span');
+    stepper.className = 'heatmap-editor-stepper';
+    const minus = document.createElement('button');
+    minus.type = 'button';
+    minus.textContent = '−';
+    minus.setAttribute('aria-label', `Decrease ${definition.label}`);
+    const output = document.createElement('output');
+    output.htmlFor = input.id;
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.textContent = '+';
+    plus.setAttribute('aria-label', `Increase ${definition.label}`);
+    stepper.append(minus, output, plus);
+    label.append(stepper);
+
+    const setValue = (value: number): void => {
+      const bounded = Math.max(definition.min, Math.min(definition.max, value));
+      const precision = definition.step < 1 ? 1 : 0;
+      const rounded = Number(bounded.toFixed(precision));
+      input.value = String(rounded);
+      state[definition.key] = rounded;
+      output.textContent = definition.format(rounded);
       scheduleUpdate(false);
+    };
+
+    input.addEventListener('input', () => {
+      setValue(Number(input.value));
     });
+    minus.addEventListener('click', () => setValue(Number(input.value) - definition.step));
+    plus.addEventListener('click', () => setValue(Number(input.value) + definition.step));
 
     control.append(label, input);
     sliderContainer.append(control);
   }
+
+}
+
+function createTooltip(): HTMLDivElement {
+  const element = document.createElement('div');
+  element.id = 'heatmap-editor-tooltip';
+  element.className = 'heatmap-editor-tooltip';
+  element.setAttribute('role', 'tooltip');
+  element.hidden = true;
+  document.body.append(element);
+  return element;
+}
+
+function showTooltip(info: HTMLElement): void {
+  tooltip.textContent = info.dataset.tooltip ?? '';
+  tooltip.hidden = false;
+  const rect = info.getBoundingClientRect();
+  const tooltipWidth = tooltip.offsetWidth;
+  const margin = 8;
+  let left = rect.left - tooltipWidth - margin;
+  if (left < margin) left = rect.right + margin;
+  const maxLeft = window.innerWidth - tooltipWidth - margin;
+  left = Math.max(margin, Math.min(left, maxLeft));
+  const top = Math.max(
+    tooltip.offsetHeight / 2 + margin,
+    Math.min(rect.top + rect.height / 2, window.innerHeight - tooltip.offsetHeight / 2 - margin),
+  );
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${top}px`;
+}
+
+function hideTooltip(): void {
+  tooltip.hidden = true;
 }
 
 function createSelectControls(): void {
