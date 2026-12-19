@@ -38,12 +38,8 @@ the app navigation once and displays one content page at a time.
   display; logarithmic, square-root, and linear normalization change how raw activity
   counts become heat; and palette presets change the colors. Each control has an
   information icon with a hover description. Reset restores the normal heatmap defaults,
-<<<<<<< HEAD
-  and Save preset stores the current settings in the browser.
-=======
   and Save preset stores the current settings in the browser. Maps and Map Editor load
   the saved preset whenever they show the heatmap.
->>>>>>> heatmap-customizations
 - **Heatmap** displays activity points by category. It opens at Latest with every
   activity shown; the timeline steps back through dated activities chronologically,
   and undated activities remain as a baseline. Start/Older sit to the

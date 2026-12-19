@@ -3,8 +3,6 @@ import type { HeatLatLngTuple } from 'leaflet';
 export type HeatPoint = HeatLatLngTuple;
 export type RawHeatPoint = [number, number, number, number];
 export type HeatNormalization = 'log' | 'sqrt' | 'linear';
-<<<<<<< HEAD
-=======
 export type HeatPalette = 'classic' | 'fire' | 'ocean' | 'mono';
 
 export interface HeatmapVisualState {
@@ -17,7 +15,6 @@ export interface HeatmapVisualState {
   normalization: HeatNormalization;
   palette: HeatPalette;
 }
->>>>>>> heatmap-customizations
 
 export interface HeatmapActivity {
   date: string;
@@ -46,8 +43,6 @@ interface HeatScale {
   denominator: number;
 }
 
-<<<<<<< HEAD
-=======
 export const heatmapPresetKey = 'gpxworldmap-heatmap-preset';
 
 export const defaultHeatmapVisualState: HeatmapVisualState = {
@@ -111,7 +106,6 @@ function isHeatmapVisualState(value: unknown): value is HeatmapVisualState {
       || candidate.palette === 'mono');
 }
 
->>>>>>> heatmap-customizations
 export function normalizeHeatData(
   data: HeatmapData,
   normalization: HeatNormalization = 'log',
