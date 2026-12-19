@@ -11,6 +11,7 @@ const pages = [
   'Index/index.html',
   'Charts/WeeklyMileage/weeklymileage.html',
   'Maps/Heatmap/heatmap.html',
+  'Maps/HeatmapEditor/heatmap-editor.html',
   'Maps/Linemap/linemap.html',
   'Maps/MapSwitcher/maps.html',
   'Activities/ActivityFeed/activities.html',

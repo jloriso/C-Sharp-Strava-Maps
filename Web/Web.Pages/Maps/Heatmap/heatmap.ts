@@ -1,4 +1,4 @@
-import type { HeatLatLngTuple, HeatLayer, HeatMapOptions } from 'leaflet';
+import type { HeatLayer, HeatMapOptions } from 'leaflet';
 import '../Shared/mapPage.css';
 import { addActivityTypeControl } from '../../../Web.Controls/ActivityType/ActivityTypeControl';
 import { addActivityColorControl } from '../../../Web.Controls/ActivityColor/ActivityColorControl';
@@ -17,25 +17,16 @@ import {
 import { createBaseMap, type MapPageSettings } from '../Shared/baseMap';
 import { loadMapData } from '../Shared/mapData';
 import { listenForEditorControl, listenForMapState } from '../Shared/mapState';
-
-type HeatPoint = HeatLatLngTuple;
-
-interface HeatmapActivity {
-  date: string;
-  type: string;
-  points: HeatPoint[];
-}
+import {
+  normalizeHeatData,
+  type HeatPoint,
+  type HeatmapData,
+} from '../Shared/heatmapData';
 
 /** Mirrors HeatmapHtmlBuilder.BuildHtml. */
 interface HeatmapPageData {
   dataUrl: string;
   settings: MapPageSettings;
-}
-
-/** Mirrors HeatmapDataBuilder.cs (Api.Processing). */
-interface HeatmapData {
-  undatedPointsByType: Record<string, HeatPoint[]>;
-  timelineActivities: HeatmapActivity[];
 }
 
 const heatOptions: HeatMapOptions = {
@@ -59,7 +50,8 @@ addHomeControl(map, settings.homeUrl);
 
 void loadMapData<HeatmapData>(dataUrl).then(showActivities);
 
-function showActivities({ undatedPointsByType, timelineActivities }: HeatmapData): void {
+function showActivities(data: HeatmapData): void {
+  const { undatedPointsByType, timelineActivities } = normalizeHeatData(data);
   const rawTypes = new Set([
     ...Object.keys(undatedPointsByType),
     ...timelineActivities.map(activity => activity.type),
